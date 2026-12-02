@@ -5,6 +5,7 @@ import { GameService } from './game.service';
 import { MtgApiService } from './mtg-api.service';
 import { BackupSyncService } from './backup-sync.service';
 import { ActiveAuth } from '../backend';
+import { isDjangoBackend } from '../backend';
 import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
 
@@ -53,6 +54,8 @@ export class OracleIdBackfillService {
   async start(): Promise<void> {
     if (this.started) return;
     this.started = true;
+    // Einmalige Reparatur alter Supabase-Zeilen; der Django-Bestand stammt aus dem Import und neue Zeilen tragen die Werte schon.
+    if (isDjangoBackend()) return;
 
     await Promise.all([this.auth.ready, this.gameService.ready]);
     // Nothing to backfill for a signed-out visitor (RLS would just return

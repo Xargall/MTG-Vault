@@ -1,6 +1,5 @@
 import { Injectable, inject } from '@angular/core';
 
-import { environment } from '../../../environments/environment';
 import { Card, MtgCard } from '../models/card.model';
 import { withSignal } from '../utils/abortable-query';
 import { ExtractedFields, extractFields } from '../utils/card-field-extraction';
@@ -10,6 +9,7 @@ import { OcrLineLike, cleanOcrText, similarity } from '../utils/string-similarit
 import { CardApiService, CardIdentification, MtgIdentificationResult, ScoredCandidate } from './card-api.interface';
 import { CardDisplayLanguageService } from './card-display-language.service';
 import { MtgBulkDataService } from './mtg-bulk-data.service';
+import { ActiveFunctions, SCRYFALL_PROXY_BASE } from '../backend/functions';
 import { SupabaseService } from './supabase.service';
 
 // Exported so MtgBulkDataService (the local IndexedDB card cache) can trim
@@ -172,7 +172,6 @@ function escapeRegExp(value: string): string {
 // identification methods and getPopularCards/getValidSetCodes. The proxy
 // mirrors Scryfall's URL structure 1:1, so only these base URLs change -
 // every path/query/method built from them below is unchanged.
-const SCRYFALL_PROXY_BASE = `${environment.supabaseUrl}/functions/v1/scryfall-proxy`;
 const CARD_ENDPOINT = `${SCRYFALL_PROXY_BASE}/cards`;
 const SEARCH_ENDPOINT = `${SCRYFALL_PROXY_BASE}/cards/search`;
 const SETS_ENDPOINT = `${SCRYFALL_PROXY_BASE}/sets`;
@@ -228,6 +227,7 @@ export class MtgApiService implements CardApiService {
   // (that service never depends back on this one).
   private readonly bulkData = inject(MtgBulkDataService);
   private readonly supabase = inject(SupabaseService);
+  private readonly functions = inject(ActiveFunctions);
   private readonly displayLanguage = inject(CardDisplayLanguageService);
 
   // Every Scryfall call funnels through this queue (max 10 req/s, per
@@ -308,8 +308,7 @@ export class MtgApiService implements CardApiService {
             headers: {
               ...init?.headers,
               'User-Agent': SCRYFALL_USER_AGENT,
-              apikey: environment.supabaseAnonKey,
-              Authorization: `Bearer ${this.supabase.session()?.access_token ?? environment.supabaseAnonKey}`,
+              ...(await this.functions.proxyHeaders()),
             },
           });
           if (response.status === 403) throw new ScryfallRateLimitError();

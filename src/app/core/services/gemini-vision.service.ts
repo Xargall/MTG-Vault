@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
-import { SupabaseService } from './supabase.service';
+import { ActiveFunctions } from '../backend/functions';
 
 // Gemini's actual free-tier RPM limit for this model turned out lower than
 // initially assumed (confirmed via a real 429 in production) - this paces
@@ -42,7 +42,7 @@ const REQUEST_TIMEOUT_MS = 30000;
  */
 @Injectable({ providedIn: 'root' })
 export class GeminiVisionService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly functions = inject(ActiveFunctions);
   private lastCallAt = 0;
 
   // Reflects only the most recent call - reset at the start of each call so
@@ -65,9 +65,10 @@ export class GeminiVisionService {
     const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
     const imageBase64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
 
-    const { data, error } = await this.supabase.client.functions.invoke<{ text?: string; error?: string }>(
+    const { data, error } = await this.functions.invoke<{ text?: string; error?: string }>(
       'gemini-ocr',
-      { body: { imageBase64, game }, timeout: REQUEST_TIMEOUT_MS },
+      { imageBase64, game },
+      { timeout: REQUEST_TIMEOUT_MS },
     );
     if (error) {
       if (error instanceof FunctionsHttpError && error.context?.status === 429) {

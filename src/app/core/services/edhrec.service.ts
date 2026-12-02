@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
-import { SupabaseService } from './supabase.service';
+import { ActiveFunctions } from '../backend/functions';
 import { readTtlCache, writeTtlCache } from '../utils/ttl-cache';
 
 // EDHREC's 403 (see edhrec-proxy) is presumably a temporary block on the
@@ -129,7 +129,7 @@ function parseQuantity(card: EdhrecCardviewRaw): number {
 
 @Injectable({ providedIn: 'root' })
 export class EdhrecService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly functions = inject(ActiveFunctions);
 
   /** Whether the shared 403 cooldown is currently active - lets a caller like CommanderRecommendationsDialog tell "EDHREC just blocked us" apart from "you genuinely have no matching commanders" once a scan comes back empty, instead of showing the same blank result for both. */
   isRateLimited(): boolean {
@@ -243,9 +243,9 @@ export class EdhrecService {
     path: string,
     extract: (cardlists: EdhrecCardlistRaw[]) => T[],
   ): Promise<T[]> {
-    const { data, error } = await this.supabase.client.functions.invoke<EdhrecPageResponse & { error?: string }>(
+    const { data, error } = await this.functions.invoke<EdhrecPageResponse & { error?: string }>(
       'edhrec-proxy',
-      { body: { path } },
+      { path },
     );
     if (error) {
       // A 403 from the proxy means EDHREC itself blocked its outbound

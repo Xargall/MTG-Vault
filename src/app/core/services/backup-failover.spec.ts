@@ -17,6 +17,13 @@ describe('translateRead', () => {
     );
   });
 
+  it('übersetzt imatch (Wortgrenze) und not.ilike-Präfix für die Karten-Mirrors', () => {
+    const q = (p: string) => translateRead(sb(`scryfall_cards?${p}`), null);
+    expect(q('name=imatch.%5Cysol')!.query.get('name__iregex')).toBe('\\ysol');
+    expect(q('type_line=not.ilike.Basic%20Land%25')!.query.get('type_line__not_istartswith')).toBe('Basic Land');
+    expect(q('type_line=not.ilike.%25Land')).toBeNull(); // nur Präfix-Negation ist abbildbar
+  });
+
   it('bildet ilike-Muster ab und lehnt Unübersetzbares ab', () => {
     const q = (p: string) => translateRead(sb(`scryfall_cards?${p}`), null);
     expect(q('name=ilike.Light%25')!.query.get('name__istartswith')).toBe('Light');
@@ -25,7 +32,6 @@ describe('translateRead', () => {
     expect(q('name=ilike.%25bolt')).toBeNull();
     expect(q('name=ilike.a_b%25')).toBeNull();
     expect(q('id=gt.5')).toBeNull();
-    expect(q('type_line=not.ilike.Basic%25')).toBeNull();
     expect(translateRead(sb('decks?select=*,deck_cards(*)'), null)).toBeNull();
     expect(translateRead(sb('profiles?select=*'), null)).toBeNull(); // Tabelle nicht gespiegelt
   });

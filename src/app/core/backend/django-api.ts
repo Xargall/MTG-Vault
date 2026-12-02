@@ -100,6 +100,12 @@ export class DjangoApi {
     return data;
   }
 
+  /** Gültiges Access-Token für Aufrufe außerhalb von request() (z. B. Streaming-Downloads); erneuert bei Bedarf vorher. */
+  async bearer(): Promise<string | null> {
+    await this.refresh();
+    return this.stored?.access_token ?? null;
+  }
+
   /** Erneuert die Session; true bei Erfolg. Single-Flight und über Tabs per Web Lock serialisiert (Refresh-Tokens rotieren: zwei parallele Erneuerungen würden die Kette als Diebstahl widerrufen). */
   refresh(rejectedAccessToken?: string): Promise<boolean> {
     this.refreshing ??= this.refreshLocked(rejectedAccessToken).finally(() => (this.refreshing = null));

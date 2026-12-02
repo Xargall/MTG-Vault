@@ -5,6 +5,7 @@ import { GameService } from './game.service';
 import { MtgBulkDataService } from './mtg-bulk-data.service';
 import { BackupSyncService } from './backup-sync.service';
 import { ActiveAuth } from '../backend';
+import { isDjangoBackend } from '../backend';
 import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
 
@@ -54,6 +55,8 @@ export class CardCategoryBackfillService {
   async start(): Promise<void> {
     if (this.started) return;
     this.started = true;
+    // Einmalige Reparatur alter Supabase-Zeilen; der Django-Bestand stammt aus dem Import und neue Zeilen tragen die Werte schon.
+    if (isDjangoBackend()) return;
 
     if (localStorage.getItem(DONE_STORAGE_KEY) === '1') return;
 

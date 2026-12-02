@@ -110,7 +110,12 @@ export function translateRead(url: URL, accept: string | null): Translated | nul
       } else if (op === 'is' && arg === 'null') q.append(`${key}__isnull`, 'true');
       else if (op === 'is' && (arg === 'true' || arg === 'false')) q.append(key, arg);
       else if (op === 'not' && arg === 'is.null') q.append(`${key}__isnull`, 'false');
-      else if (op === 'ilike') {
+      else if (op === 'imatch') q.append(`${key}__iregex`, arg);
+      else if (op === 'not' && arg.startsWith('ilike.')) {
+        const m = ilike(arg.slice(6));
+        if (m?.[0] !== 'istartswith') return null;
+        q.append(`${key}__not_istartswith`, m[1]);
+      } else if (op === 'ilike') {
         const m = ilike(arg);
         if (!m) return null;
         q.append(`${key}__${m[0]}`, m[1]);
@@ -194,6 +199,18 @@ async function fromBackup(url: URL, init: RequestInit | undefined, input: Reques
     return res.ok ? json(await res.json()) : null;
   }
   return null;
+}
+
+/** Django-Modus: Karten-Mirror-Tabellen (scryfall_cards, ygoprodeck_*) und deren RPCs werden immer aus Django gelesen - gleiche Übersetzung wie beim Failover, nur ohne Supabase-Versuch. */
+export function mirrorFetch(getToken: () => Promise<string | null>): typeof fetch {
+  return async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+    const token = await getToken();
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    if (token) headers.set('authorization', `Bearer ${token}`);
+    const res = await fromBackup(url, { ...init, headers }, input).catch(() => null);
+    return res ?? new Response(JSON.stringify({ message: 'Anfrage im Django-Modus nicht unterstützt' }), { status: 400, headers: { 'content-type': 'application/json' } });
+  };
 }
 
 /** Fetch für den Supabase-Client: normal durchreichen, bei Ausfall lesend aus dem Backup antworten. */

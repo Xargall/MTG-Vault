@@ -1,6 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
 
-import { environment } from '../../../environments/environment';
 import { similarity } from '../utils/string-similarity';
 import {
   idbClear,
@@ -14,7 +13,7 @@ import {
   openIndexedDb,
 } from './indexed-db.util';
 import { ScryfallCardFace, ScryfallRawCard } from './mtg-api.service';
-import { SupabaseService } from './supabase.service';
+import { ActiveFunctions, SCRYFALL_BULK_PROXY_BASE } from '../backend/functions';
 
 const DB_NAME = 'tcg-collector-mtg-bulk';
 const DB_VERSION = 1;
@@ -32,7 +31,6 @@ const BULK_DATA_ENDPOINT = 'https://api.scryfall.com/bulk-data';
 // browser download of the exact same URL always succeeds on iOS, while
 // every fetch() attempt from the app fails instantly). The proxy strips
 // that header before relaying the response. See scryfall-proxy/index.ts.
-const BULK_FILE_PROXY_BASE = `${environment.supabaseUrl}/functions/v1/scryfall-proxy/bulk-file`;
 // Same identifying UA MtgApiService sends - this service deliberately has no
 // dependency on it (MtgApiService depends on this service, not the other
 // way around), so the string is duplicated rather than shared.
@@ -171,7 +169,7 @@ function waitUntilVisible(): Promise<void> {
  */
 @Injectable({ providedIn: 'root' })
 export class MtgBulkDataService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly functions = inject(ActiveFunctions);
 
   readonly ready = signal(false);
   readonly loading = signal(false);
@@ -291,12 +289,8 @@ export class MtgBulkDataService {
     // data.scryfall.io. TEMPORARY EXPERIMENT: apikey/Authorization restored
     // here too - see MtgApiService.scryfallFetch's comment for why.
     const downloadPath = new URL(defaultCards.jsonl_download_uri).pathname;
-    const dataResponse = await fetch(`${BULK_FILE_PROXY_BASE}${downloadPath}`, {
-      headers: {
-        'User-Agent': USER_AGENT,
-        apikey: environment.supabaseAnonKey,
-        Authorization: `Bearer ${this.supabase.session()?.access_token ?? environment.supabaseAnonKey}`,
-      },
+    const dataResponse = await fetch(`${SCRYFALL_BULK_PROXY_BASE}${downloadPath}`, {
+      headers: { 'User-Agent': USER_AGENT, ...(await this.functions.proxyHeaders()) },
     });
     if (!dataResponse.ok) {
       throw new Error(`Bulk-Data-Download fehlgeschlagen (${dataResponse.status})`);

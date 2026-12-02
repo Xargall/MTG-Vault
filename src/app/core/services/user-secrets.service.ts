@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 
 import { BackupSyncService } from './backup-sync.service';
-import { SupabaseService } from './supabase.service';
+import { ActiveFunctions } from '../backend/functions';
 
 const GEMINI_SECRET_NAME = 'gemini_api_key';
 
@@ -14,7 +14,7 @@ const GEMINI_SECRET_NAME = 'gemini_api_key';
  */
 @Injectable({ providedIn: 'root' })
 export class UserSecretsService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly functions = inject(ActiveFunctions);
   private readonly backup = inject(BackupSyncService);
 
   // null = not checked yet (or the check itself failed) - treated as "don't
@@ -24,29 +24,20 @@ export class UserSecretsService {
 
   async refreshGeminiKeyStatus(): Promise<void> {
     try {
-      const { data, error } = await this.supabase.client.rpc('has_user_secret', {
-        p_secret_name: GEMINI_SECRET_NAME,
-      });
-      this.hasGeminiKey.set(error ? null : !!data);
+      this.hasGeminiKey.set(await this.functions.hasSecret(GEMINI_SECRET_NAME));
     } catch {
       this.hasGeminiKey.set(null);
     }
   }
 
   async saveGeminiKey(key: string): Promise<void> {
-    const { error } = await this.supabase.client.rpc('set_user_secret', {
-      p_secret_name: GEMINI_SECRET_NAME,
-      p_secret_value: key,
-    });
-    if (error) throw error;
+    await this.functions.saveSecret(GEMINI_SECRET_NAME, key);
     this.backup.pushSecret(GEMINI_SECRET_NAME, key);
     this.hasGeminiKey.set(true);
   }
 
   async testGeminiKey(key: string): Promise<boolean> {
-    const { data, error } = await this.supabase.client.functions.invoke<{ valid?: boolean }>('gemini-ocr', {
-      body: { testApiKey: key },
-    });
+    const { data, error } = await this.functions.invoke<{ valid?: boolean }>('gemini-ocr', { testApiKey: key });
     if (error) return false;
     return !!data?.valid;
   }

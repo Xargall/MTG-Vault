@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import { AverageDeckCard } from './edhrec.service';
-import { SupabaseService } from './supabase.service';
+import { ActiveFunctions } from '../backend/functions';
 import { RequestQueue } from '../utils/request-queue';
 import { readTtlCache, writeTtlCache } from '../utils/ttl-cache';
 
@@ -88,7 +88,7 @@ interface MoxfieldDeckResponse {
  */
 @Injectable({ providedIn: 'root' })
 export class MoxfieldService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly functions = inject(ActiveFunctions);
 
   private readonly queue = new RequestQueue(MOXFIELD_MIN_DELAY_MS);
   private rateLimitedUntil = 0;
@@ -200,7 +200,7 @@ export class MoxfieldService {
   // stays about local concurrency of bookkeeping, not actual request pacing.
   private async invoke<T>(body: Record<string, unknown>): Promise<T> {
     const { data, error } = await this.queue.add(() =>
-      this.supabase.client.functions.invoke<T>('moxfield-proxy', { body }),
+      this.functions.invoke<T>('moxfield-proxy', body),
     );
     if (error) {
       if (error instanceof FunctionsHttpError && error.context?.status === 403) {
