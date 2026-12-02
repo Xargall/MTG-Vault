@@ -3,8 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Card } from '../../core/models/card.model';
 import { GameService } from '../../core/services/game.service';
 import { BackupSyncService } from '../../core/services/backup-sync.service';
-import { ActiveAuth } from '../../core/backend';
-import { SupabaseService } from '../../core/services/supabase.service';
+import { ActiveAuth, ActiveWishlist } from '../../core/backend';
 
 export interface WishlistRow {
   id: string;
@@ -32,7 +31,7 @@ export interface UpsertWishlistInput {
 
 @Injectable({ providedIn: 'root' })
 export class WishlistService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly port = inject(ActiveWishlist);
   private readonly auth = inject(ActiveAuth);
   private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
@@ -42,14 +41,8 @@ export class WishlistService {
     const gameId = this.gameService.currentGameId();
     if (!gameId) return [];
 
-    const { data, error } = await this.supabase.client
-      .from('wishlist')
-      .select('*')
-      .eq('game_id', gameId)
-      .returns<WishlistRow[]>();
-
-    if (error) throw error;
-    if (!data || data.length === 0) return [];
+    const data = await this.port.fetchRows(gameId);
+    if (data.length === 0) return [];
 
     const cards = await this.gameService.cardApi().getCardsByIds(data.map((row) => row.card_id));
     const cardsById = new Map(cards.map((card) => [card.id, card]));
@@ -67,14 +60,7 @@ export class WishlistService {
     const gameId = this.gameService.currentGameId();
     if (!gameId) return new Set();
 
-    const { data, error } = await this.supabase.client
-      .from('wishlist')
-      .select('card_id')
-      .eq('game_id', gameId)
-      .returns<Array<{ card_id: string }>>();
-
-    if (error) throw error;
-    return new Set((data ?? []).map((row) => row.card_id));
+    return new Set(await this.port.fetchCardIds(gameId));
   }
 
   /** Manual "add to wishlist" entry point (see AddWishlistDialog) - unlike upsertEntry, bumps quantity on top of whatever is already there instead of resetting it to 1, so adding the same card a second time is reflected as "2 wanted" rather than silently staying at 1. */
@@ -85,16 +71,8 @@ export class WishlistService {
     const gameId = this.gameService.currentGameId();
     if (!gameId) throw new Error('Kein aktives Spiel.');
 
-    const { data: existing, error: selectError } = await this.supabase.client
-      .from('wishlist')
-      .select('quantity')
-      .eq('user_id', userId)
-      .eq('game_id', gameId)
-      .eq('card_id', cardId)
-      .maybeSingle<{ quantity: number }>();
-    if (selectError) throw selectError;
-
-    await this.upsertEntry({ cardId, priority, notes, quantity: (existing?.quantity ?? 0) + 1 });
+    await this.port.addOne({ game_id: gameId, card_id: cardId, priority, notes });
+    this.backup.syncScope('wishlist', { game_id: gameId, card_id: cardId });
   }
 
   async upsertEntry({ cardId, priority, notes, quantity }: UpsertWishlistInput): Promise<void> {
@@ -104,22 +82,8 @@ export class WishlistService {
     const gameId = this.gameService.currentGameId();
     if (!gameId) throw new Error('Kein aktives Spiel.');
 
-    const { error } = await this.supabase.client.from('wishlist').upsert(
-      {
-        user_id: userId,
-        game_id: gameId,
-        card_id: cardId,
-        priority,
-        notes,
-        // A priority/notes-only update (see Wishlist.updatePriority/saveNotes)
-        // omits quantity entirely so the upsert's generated UPDATE SET clause
-        // never touches the column - only a fresh add or a deck-derived
-        // "missing to wishlist" call sets it explicitly.
-        ...(quantity !== undefined ? { quantity } : {}),
-      },
-      { onConflict: 'user_id,game_id,card_id' },
-    );
-    if (error) throw error;
+    // quantity weglassen = vorhandene Menge nicht anfassen (reines Priorität/Notizen-Update, siehe Wishlist.updatePriority/saveNotes)
+    await this.port.upsert({ game_id: gameId, card_id: cardId, priority, notes, ...(quantity !== undefined ? { quantity } : {}) });
     // Der Upsert liefert keine Row-ID zurück -> per natürlichem Schlüssel abgleichen.
     this.backup.syncScope('wishlist', { game_id: gameId, card_id: cardId });
   }
@@ -129,8 +93,7 @@ export class WishlistService {
   }
 
   async removeEntry(id: string): Promise<void> {
-    const { error } = await this.supabase.client.from('wishlist').delete().eq('id', id);
-    if (error) throw error;
+    await this.port.remove(id);
     this.backup.syncIds('wishlist', [id]);
   }
 }

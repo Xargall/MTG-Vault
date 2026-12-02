@@ -6,8 +6,7 @@ import { CardApiService } from './card-api.interface';
 import { MtgApiService } from './mtg-api.service';
 import { MtgPreconService } from './mtg-precon.service';
 import { PokemonApiService } from './pokemon-api.service';
-import { ActiveAuth } from '../backend';
-import { SupabaseService } from './supabase.service';
+import { ActiveAuth, ActiveGames } from '../backend';
 import { YugiohApiService } from './yugioh-api.service';
 import { YugiohPreconService } from './yugioh-precon.service';
 
@@ -21,7 +20,7 @@ const GAME_STORAGE_KEY = 'tcg-collector-game';
 
 @Injectable({ providedIn: 'root' })
 export class GameService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly gamesPort = inject(ActiveGames);
   private readonly auth = inject(ActiveAuth);
   private readonly mtgApi = inject(MtgApiService);
   private readonly yugiohApi = inject(YugiohApiService);
@@ -74,13 +73,10 @@ export class GameService {
   }
 
   private async loadGames() {
-    const { data, error } = await this.supabase.client
-      .from('games')
-      .select('id, slug, name')
-      .returns<Game[]>();
-
-    if (!error && data) {
-      this.games.set(data);
+    try {
+      this.games.set(await this.gamesPort.fetchGames());
+    } catch {
+      // wie bisher: ohne Spieleliste weiterlaufen (currentGameId bleibt null)
     }
     this.resolveReady();
   }

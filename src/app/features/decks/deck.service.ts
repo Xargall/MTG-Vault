@@ -4,8 +4,7 @@ import { Card } from '../../core/models/card.model';
 import { PreconDetail } from '../../core/models/precon.model';
 import { GameService } from '../../core/services/game.service';
 import { BackupSyncService } from '../../core/services/backup-sync.service';
-import { ActiveAuth } from '../../core/backend';
-import { SupabaseService } from '../../core/services/supabase.service';
+import { ActiveAuth, ActiveDecks } from '../../core/backend';
 import { AddCardInput, CollectionService } from '../collection/collection.service';
 import { buildAssignedElsewhereMaps, getOwnedQuantity } from './deck-stats';
 
@@ -56,14 +55,10 @@ export interface DeckEntry {
   cards: DeckCardEntry[];
 }
 
-// Same reasoning as CollectionService's COLLECTION_PAGE_SIZE - an unbounded
-// select on deck_cards is subject to PostgREST's default max-rows cap, and
-// several decks' worth of cards can realistically add up past it.
-const DECK_CARDS_PAGE_SIZE = 1000;
 
 @Injectable({ providedIn: 'root' })
 export class DeckService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly port = inject(ActiveDecks);
   private readonly auth = inject(ActiveAuth);
   private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
@@ -74,35 +69,10 @@ export class DeckService {
     const gameId = this.gameService.currentGameId();
     if (!gameId) return [];
 
-    const { data: decks, error: decksError } = await this.supabase.client
-      .from('decks')
-      .select('*')
-      .eq('game_id', gameId)
-      .order('created_at', { ascending: false })
-      .returns<DeckRow[]>();
+    const decks = await this.port.fetchDecks(gameId);
+    if (decks.length === 0) return [];
 
-    if (decksError) throw decksError;
-    if (!decks || decks.length === 0) return [];
-
-    const deckIds = decks.map((deck) => deck.id);
-    const deckCards: DeckCardRow[] = [];
-    for (let from = 0; ; from += DECK_CARDS_PAGE_SIZE) {
-      const { data, error: cardsError } = await this.supabase.client
-        .from('deck_cards')
-        .select('*')
-        .in('deck_id', deckIds)
-        // See CollectionService.fetchAllPages's own doc comment - .range()
-        // has no guaranteed row order between pages without this, so a
-        // concurrent write between the two page requests can drop a row
-        // from both pages instead of landing it in either one.
-        .order('id')
-        .range(from, from + DECK_CARDS_PAGE_SIZE - 1)
-        .returns<DeckCardRow[]>();
-      if (cardsError) throw cardsError;
-      const page = data ?? [];
-      deckCards.push(...page);
-      if (page.length < DECK_CARDS_PAGE_SIZE) break;
-    }
+    const deckCards = await this.port.fetchDeckCards(decks.map((deck) => deck.id));
 
     const cards = await this.gameService.cardApi().getCardsByIds(deckCards.map((row) => row.card_id));
     const cardsById = new Map(cards.map((card) => [card.id, card]));
@@ -140,10 +110,7 @@ export class DeckService {
       throw new Error('Die Kartenliste dieses Decks ist noch nicht verfügbar - bitte später erneut versuchen.');
     }
 
-    const { data: deck, error: deckError } = await this.supabase.client
-      .from('decks')
-      .insert({
-        user_id: userId,
+    const deckId = await this.port.createDeck({
         game_id: gameId,
         name,
         format: type,
@@ -152,22 +119,14 @@ export class DeckService {
         release_date: releaseDate,
         mtgjson_file_name: fileName,
         commander_card_id: detail.commanderCardId,
-      })
-      .select('id')
-      .single<{ id: string }>();
+    });
+    this.backup.syncIds('decks', [deckId]);
 
-    if (deckError) throw deckError;
-    this.backup.syncIds('decks', [deck.id]);
-
-    const { error: cardsError } = await this.supabase.client.from('deck_cards').insert(
-      detail.cards.map((card) => ({
-        deck_id: deck.id,
-        card_id: card.cardId,
-        quantity: card.quantity,
-      })),
+    await this.port.insertDeckCards(
+      deckId,
+      detail.cards.map((card) => ({ card_id: card.cardId, quantity: card.quantity })),
     );
-    if (cardsError) throw cardsError;
-    this.backup.syncScope('deck_cards', { deck_id: deck.id });
+    this.backup.syncScope('deck_cards', { deck_id: deckId });
 
     // A precon is a sealed physical product, unlike importDeck/
     // addArchetypeDeck's "a decklist to build from what I already own" -
@@ -200,10 +159,7 @@ export class DeckService {
     const gameId = this.gameService.currentGameId();
     if (!gameId) throw new Error('Kein aktives Spiel.');
 
-    const { data: deck, error: deckError } = await this.supabase.client
-      .from('decks')
-      .insert({
-        user_id: userId,
+    const deckId = await this.port.createDeck({
         game_id: gameId,
         name,
         format: null,
@@ -212,27 +168,19 @@ export class DeckService {
         release_date: null,
         mtgjson_file_name: null,
         commander_card_id: null,
-      })
-      .select('id')
-      .single<{ id: string }>();
+    });
+    this.backup.syncIds('decks', [deckId]);
 
-    if (deckError) throw deckError;
-    this.backup.syncIds('decks', [deck.id]);
-
-    const { error: cardsError } = await this.supabase.client.from('deck_cards').insert(
-      cards.map((card) => ({
-        deck_id: deck.id,
-        card_id: card.cardId,
-        quantity: card.quantity,
-      })),
+    await this.port.insertDeckCards(
+      deckId,
+      cards.map((card) => ({ card_id: card.cardId, quantity: card.quantity })),
     );
-    if (cardsError) throw cardsError;
-    this.backup.syncScope('deck_cards', { deck_id: deck.id });
+    this.backup.syncScope('deck_cards', { deck_id: deckId });
 
     if (allCardsOwned) {
       await this.grantAllCards(cards);
     } else {
-      await this.grantMissingCards(deck.id, cards);
+      await this.grantMissingCards(deckId, cards);
     }
   }
 
@@ -249,10 +197,7 @@ export class DeckService {
     const gameId = this.gameService.currentGameId();
     if (!gameId) throw new Error('Kein aktives Spiel.');
 
-    const { data: deck, error: deckError } = await this.supabase.client
-      .from('decks')
-      .insert({
-        user_id: userId,
+    const deckId = await this.port.createDeck({
         game_id: gameId,
         name,
         format,
@@ -261,27 +206,19 @@ export class DeckService {
         release_date: null,
         mtgjson_file_name: null,
         commander_card_id: null,
-      })
-      .select('id')
-      .single<{ id: string }>();
+    });
+    this.backup.syncIds('decks', [deckId]);
 
-    if (deckError) throw deckError;
-    this.backup.syncIds('decks', [deck.id]);
-
-    const { error: cardsError } = await this.supabase.client.from('deck_cards').insert(
-      cards.map((card) => ({
-        deck_id: deck.id,
-        card_id: card.cardId,
-        quantity: card.quantity,
-      })),
+    await this.port.insertDeckCards(
+      deckId,
+      cards.map((card) => ({ card_id: card.cardId, quantity: card.quantity })),
     );
-    if (cardsError) throw cardsError;
-    this.backup.syncScope('deck_cards', { deck_id: deck.id });
+    this.backup.syncScope('deck_cards', { deck_id: deckId });
 
     if (allCardsOwned) {
       await this.grantAllCards(cards);
     } else {
-      await this.grantMissingCards(deck.id, cards);
+      await this.grantMissingCards(deckId, cards);
     }
   }
 
@@ -383,21 +320,16 @@ export class DeckService {
   async deleteDeck(deckId: string, removeCards = false): Promise<void> {
     let reductions: Array<{ cardId: string; quantity: number }> = [];
     if (removeCards) {
-      const [{ data: deckCards, error: cardsError }, ownedByCardId, ownedByOracle, allDecks] = await Promise.all([
-        this.supabase.client
-          .from('deck_cards')
-          .select('card_id, quantity')
-          .eq('deck_id', deckId)
-          .returns<Array<{ card_id: string; quantity: number }>>(),
+      const [deckCards, ownedByCardId, ownedByOracle, allDecks] = await Promise.all([
+        this.port.fetchDeckCardQuantities(deckId),
         this.collectionService.getQuantitiesByCardId(),
         this.collectionService.getQuantitiesByOracleId(),
         this.getMyDecks(),
       ]);
-      if (cardsError) throw cardsError;
 
       const isMtg = this.gameService.currentSlug() === 'mtg';
       const resolvedCards = isMtg
-        ? await this.gameService.cardApi().getCardsByIds((deckCards ?? []).map((row) => row.card_id))
+        ? await this.gameService.cardApi().getCardsByIds(deckCards.map((row) => row.card_id))
         : [];
       const oracleIdByCardId = new Map(resolvedCards.map((card) => [card.id, card.oracleId]));
       // This deck's own rows still exist at this point (not deleted yet) -
@@ -408,7 +340,7 @@ export class DeckService {
         deckId,
       );
 
-      reductions = (deckCards ?? [])
+      reductions = deckCards
         .map((row) => {
           const oracleId = oracleIdByCardId.get(row.card_id) ?? null;
           const cardRef = { cardId: row.card_id, oracleId };
@@ -429,19 +361,13 @@ export class DeckService {
       await this.collectionService.reduceQuantities(reductions);
     }
 
-    const { error } = await this.supabase.client.from('decks').delete().eq('id', deckId);
-    if (error) throw error;
+    await this.port.deleteDeck(deckId);
     this.backup.syncIds('decks', [deckId]); // Django löscht die deck_cards per Cascade mit
   }
 
   /** Manually frees a card from another deck's commitment (see deck-stats.ts's "assigned elsewhere" - the deck-detail dialog's "Freigeben" button) - the freed deck itself keeps the card in its list (still shows on its card grid), just no longer counts against its own completeness/availability elsewhere. `cardIds` covers every printing of the card that deck happens to list (see getAssignedElsewhereDecks), not just one. */
   async releaseAssignment(deckId: string, cardIds: string[]): Promise<void> {
-    const { error } = await this.supabase.client
-      .from('deck_cards')
-      .update({ is_assigned: false })
-      .eq('deck_id', deckId)
-      .in('card_id', cardIds);
-    if (error) throw error;
+    await this.port.releaseAssignment(deckId, cardIds);
     this.backup.syncScope('deck_cards', { deck_id: deckId });
   }
 }
