@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
 import { TranslateService } from '@ngx-translate/core';
 
+import { backupReadMode } from './core/services/backup-failover';
 import { CardCategoryBackfillService } from './core/services/card-category-backfill.service';
 import { MtgBulkDataService } from './core/services/mtg-bulk-data.service';
 import { OracleIdBackfillService } from './core/services/oracle-id-backfill.service';
@@ -56,6 +57,11 @@ export class App {
     // successfully but never reached an already-open session at all.
     const swUpdate = inject(SwUpdate);
     const toast = inject(ToastService);
+    effect(() => {
+      if (backupReadMode()) {
+        toast.show('Supabase nicht erreichbar – du siehst den Stand aus dem Backup (nur lesen).', 'warning', 10000);
+      }
+    });
     if (swUpdate.isEnabled) {
       swUpdate.versionUpdates.subscribe((event) => {
         if (event.type !== 'VERSION_READY') return;

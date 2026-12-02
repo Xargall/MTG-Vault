@@ -2,12 +2,14 @@ import { Injectable, signal } from '@angular/core';
 import { createClient, Session, SupabaseClient } from '@supabase/supabase-js';
 
 import { environment } from '../../../environments/environment';
+import { failoverFetch } from './backup-failover';
 
 @Injectable({ providedIn: 'root' })
 export class SupabaseService {
   readonly client: SupabaseClient = createClient(
     environment.supabaseUrl,
     environment.supabaseAnonKey,
+    { global: { fetch: failoverFetch() } }, // liest bei Supabase-Ausfall aus dem Django-Backup (nur wenn backupApiUrl gesetzt)
   );
 
   readonly session = signal<Session | null>(null);
