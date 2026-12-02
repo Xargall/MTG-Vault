@@ -19,7 +19,9 @@ export class AuthService {
   readonly ready = this.port.ready;
   readonly isAuthenticated = computed(() => this.session() !== null);
 
-  readonly isGuest = computed(() => this.session()?.user.is_anonymous === true);
+  // dev-only: guest feature-gating is off so every feature can be tested with a guest session.
+  // Restore `computed(() => this.session()?.user.is_anonymous === true)` on every merge to master.
+  readonly isGuest = computed(() => false);
 
   readonly guestExpiresAt = computed<Date | null>(() => {
     const user = this.session()?.user;
