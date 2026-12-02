@@ -31,6 +31,13 @@ export class App {
       translate.use(saved);
     }
 
+    // Keeps <html lang> in step with the UI language - screen readers pick
+    // their pronunciation rules from it, and it was stuck on the static
+    // value from index.html regardless of the language actually shown.
+    effect(() => {
+      document.documentElement.lang = translate.currentLang() ?? 'de';
+    });
+
     // Kicked off once here regardless of which game is currently active -
     // by the time a user switches to MTG and opens the scanner, the local
     // card cache is either already warm or well on its way. Runs entirely
