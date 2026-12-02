@@ -3,7 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { DEFAULT_CARD_LANGUAGE } from '../../core/constants/card-languages';
 import { Card } from '../../core/models/card.model';
 import { GameService } from '../../core/services/game.service';
-import { SupabaseService } from '../../core/services/supabase.service';
+import { BackupSyncService } from '../../core/services/backup-sync.service';
+import { ActiveAuth, ActiveCollection } from '../../core/backend';
 import { YugiohApiService } from '../../core/services/yugioh-api.service';
 
 export interface CollectionCardRow {
@@ -75,18 +76,11 @@ export type AddCardOutcome =
   | { input: AddCardInput; status: 'fulfilled'; result: AddCardResult }
   | { input: AddCardInput; status: 'rejected'; error: unknown };
 
-// Supabase's PostgREST caps an unbounded select at a project-configured max
-// row count (1000 by default) - a plain `.select(...)` on collection_cards
-// with no `.range()` silently truncated to that many rows instead of
-// erroring, so a collection past the cap (a real, live-confirmed case: an
-// account with 1485 total copies) had some cards simply missing from every
-// view built on it, with no error anywhere to explain why. Every unbounded
-// read of collection_cards below pages through with this helper instead.
-const COLLECTION_PAGE_SIZE = 1000;
-
 @Injectable({ providedIn: 'root' })
 export class CollectionService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly port = inject(ActiveCollection);
+  private readonly auth = inject(ActiveAuth);
+  private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
   // Injected directly (not through GameService.cardApi()'s generic
   // CardApiService interface) since resolving a row's own set_code is a
@@ -97,52 +91,12 @@ export class CollectionService {
   // be speculative generality for a need only one of the three games has.
   private readonly yugiohApi = inject(YugiohApiService);
 
-  /**
-   * Runs `query` repeatedly with an increasing `.range()` until a page comes
-   * back shorter than COLLECTION_PAGE_SIZE, concatenating every page - see
-   * COLLECTION_PAGE_SIZE's own doc comment for why a single unbounded select
-   * isn't safe here. `query` must apply every other filter *and* an
-   * `.order('id')` of its own - `.range()` without a stable order has no
-   * guaranteed row order between the two separate requests two pages are
-   * (Postgres is free to return a plain select in any order, and a
-   * concurrent write between the two requests - e.g. this exact app's own
-   * reconciliation scripts running while someone has the page open - can
-   * shift which rows land in which page), so a row can silently vanish from
-   * *both* pages instead of appearing in one of them. Live-confirmed: a
-   * collection one row short of a clean page boundary intermittently lost
-   * one specific exact printing (same oracle card, 3 copies owned across 3
-   * decks) from the rendered grid, with no error anywhere.
-   */
-  private async fetchAllPages<T>(
-    query: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-  ): Promise<T[]> {
-    const all: T[] = [];
-    let from = 0;
-    for (;;) {
-      const { data, error } = await query(from, from + COLLECTION_PAGE_SIZE - 1);
-      if (error) throw error;
-      const page = data ?? [];
-      all.push(...page);
-      if (page.length < COLLECTION_PAGE_SIZE) break;
-      from += COLLECTION_PAGE_SIZE;
-    }
-    return all;
-  }
-
   async getCollectionWithCardData(): Promise<CollectionEntry[]> {
     await this.gameService.ready;
     const gameId = this.gameService.currentGameId();
     if (!gameId) return [];
 
-    const data = await this.fetchAllPages<CollectionCardRow>((from, to) =>
-      this.supabase.client
-        .from('collection_cards')
-        .select('*')
-        .eq('game_id', gameId)
-        .order('id')
-        .range(from, to)
-        .returns<CollectionCardRow[]>(),
-    );
+    const data = await this.port.fetchRows(gameId);
 
     if (data.length === 0) return [];
 
@@ -187,16 +141,7 @@ export class CollectionService {
     const gameId = this.gameService.currentGameId();
     if (!gameId) return new Map();
 
-    const data = await this.fetchAllPages<{ card_id: string; quantity: number }>((from, to) =>
-      this.supabase.client
-        .from('collection_cards')
-        .select('card_id, quantity')
-        .eq('game_id', gameId)
-        .is('oracle_id', null)
-        .order('id')
-        .range(from, to)
-        .returns<Array<{ card_id: string; quantity: number }>>(),
-    );
+    const data = await this.port.fetchQuantitiesWithoutOracle(gameId);
 
     const totals = new Map<string, number>();
     for (const row of data) {
@@ -211,16 +156,7 @@ export class CollectionService {
     const gameId = this.gameService.currentGameId();
     if (!gameId) return new Map();
 
-    const data = await this.fetchAllPages<{ oracle_id: string; quantity: number }>((from, to) =>
-      this.supabase.client
-        .from('collection_cards')
-        .select('oracle_id, quantity')
-        .eq('game_id', gameId)
-        .not('oracle_id', 'is', null)
-        .order('id')
-        .range(from, to)
-        .returns<Array<{ oracle_id: string; quantity: number }>>(),
-    );
+    const data = await this.port.fetchQuantitiesWithOracle(gameId);
 
     const totals = new Map<string, number>();
     for (const row of data) {
@@ -231,14 +167,7 @@ export class CollectionService {
 
   /** Card totals across every game at once (not scoped to the currently active game) - used by the game-selection screen to show "X Karten in Sammlung" per tile. */
   async getQuantityTotalsByGame(): Promise<Map<string, number>> {
-    const data = await this.fetchAllPages<{ game_id: string; quantity: number }>((from, to) =>
-      this.supabase.client
-        .from('collection_cards')
-        .select('game_id, quantity')
-        .order('id')
-        .range(from, to)
-        .returns<Array<{ game_id: string; quantity: number }>>(),
-    );
+    const data = await this.port.fetchQuantitiesAllGames();
 
     const totals = new Map<string, number>();
     for (const row of data) {
@@ -291,50 +220,14 @@ export class CollectionService {
     setCode = null,
   }: AddCardInput): Promise<AddCardResult> {
     await this.gameService.ready;
-    const userId = this.supabase.session()?.user.id;
+    const userId = this.auth.session()?.user.id;
     if (!userId) throw new Error('Nicht eingeloggt.');
     const gameId = this.gameService.currentGameId();
     if (!gameId) throw new Error('Kein aktives Spiel.');
 
-    // `finish`/`language`/`set_code` are part of the match, not just `foil` -
-    // a halo or German copy of a card must stack separately from a
-    // nonfoil/English copy of the same card_id, even though both have
-    // foil=false, and (Yu-Gi-Oh! only) a known-different printing must stack
-    // separately from both an unknown-printing row and any other printing -
-    // see CollectionCardRow.set_code's doc. `.is()` rather than `.eq()` for
-    // a null setCode since PostgREST's `.eq()` never matches a NULL column.
-    let query = this.supabase.client
-      .from('collection_cards')
-      .select('id, quantity, oracle_id')
-      .eq('game_id', gameId)
-      .eq('card_id', cardId)
-      .eq('foil', foil)
-      .eq('finish', finish)
-      .eq('language', language);
-    query = setCode ? query.eq('set_code', setCode) : query.is('set_code', null);
-    const { data: existing, error: selectError } = await query.maybeSingle<{
-      id: string;
-      quantity: number;
-      oracle_id: string | null;
-    }>();
-
-    if (selectError) throw selectError;
-
-    if (existing) {
-      const updatePayload = { quantity: existing.quantity + quantity, oracle_id: existing.oracle_id ?? oracleId };
-      const { error } = await this.supabase.client
-        .from('collection_cards')
-        // Backfills oracle_id on a legacy row (added before this column
-        // existed) the next time more copies of it are added, rather than
-        // leaving it null forever - self-healing, no migration script needed.
-        .update(updatePayload)
-        .eq('id', existing.id);
-      if (error) throw error;
-      return { rowId: existing.id, merged: true, previousQuantity: existing.quantity };
-    }
-
-    const insertPayload = {
-      user_id: userId,
+    // `finish`/`language`/`set_code` gehören zum Stapel-Schlüssel (siehe CollectionCardRow.set_code): ein Halo- oder deutsches
+    // Exemplar stapelt getrennt von einem englischen Nonfoil derselben card_id. Der Adapter macht das atomar.
+    const result = await this.port.addStack({
       game_id: gameId,
       card_id: cardId,
       quantity,
@@ -345,14 +238,9 @@ export class CollectionService {
       language,
       oracle_id: oracleId,
       set_code: setCode,
-    };
-    const { data, error } = await this.supabase.client
-      .from('collection_cards')
-      .insert(insertPayload)
-      .select('id')
-      .single<{ id: string }>();
-    if (error) throw error;
-    return { rowId: data.id, merged: false };
+    });
+    this.backup.syncIds('collection_cards', [result.rowId]);
+    return result;
   }
 
   /** Reverses one addCard() call - deletes the row if it created a fresh stack, or decrements it back to its pre-add quantity if it merged into an existing one (never just deletes that row, which would also wipe out the copies that were already there). */
@@ -366,14 +254,14 @@ export class CollectionService {
 
   /** Deletes one specific collection row (a single card/foil/condition stack), unlike removeCard() which drops every row for that card. */
   async deleteEntry(rowId: string): Promise<void> {
-    const { error } = await this.supabase.client.from('collection_cards').delete().eq('id', rowId);
-    if (error) throw error;
+    await this.port.deleteRow(rowId);
+    this.backup.syncIds('collection_cards', [rowId]);
   }
 
   /** Manual correction of one collection row's own quantity/foil/language (see CardDetailDialog's edit form) - unlike addCards/reduceQuantities, sets these fields directly rather than incrementing/decrementing them. */
   async updateEntry(rowId: string, changes: { quantity?: number; foil?: boolean; language?: string }): Promise<void> {
-    const { error } = await this.supabase.client.from('collection_cards').update(changes).eq('id', rowId);
-    if (error) throw error;
+    await this.port.updateRow(rowId, changes);
+    this.backup.syncIds('collection_cards', [rowId]);
   }
 
   async removeCard(cardId: string): Promise<void> {
@@ -381,12 +269,8 @@ export class CollectionService {
     const gameId = this.gameService.currentGameId();
     if (!gameId) return;
 
-    const { error } = await this.supabase.client
-      .from('collection_cards')
-      .delete()
-      .eq('game_id', gameId)
-      .eq('card_id', cardId);
-    if (error) throw error;
+    await this.port.deleteByCard(gameId, cardId);
+    this.backup.syncScope('collection_cards', { game_id: gameId, card_id: cardId });
   }
 
   /**
@@ -414,14 +298,8 @@ export class CollectionService {
     if (wanted.length === 0) return;
     const cardIds = [...new Set(wanted.map(({ cardId }) => cardId))];
 
-    const { data: rows, error } = await this.supabase.client
-      .from('collection_cards')
-      .select('id, card_id, quantity, foil')
-      .eq('game_id', gameId)
-      .in('card_id', cardIds)
-      .returns<Array<{ id: string; card_id: string; quantity: number; foil: boolean }>>();
-    if (error) throw error;
-    if (!rows || rows.length === 0) return;
+    const rows = await this.port.fetchRowsByCardIds(gameId, cardIds);
+    if (rows.length === 0) return;
 
     const rowsByCardId = new Map<string, Array<{ id: string; quantity: number; foil: boolean }>>();
     for (const row of rows) {
@@ -444,20 +322,21 @@ export class CollectionService {
       }
     }
 
-    if (toDelete.length > 0) {
-      const { error: deleteError } = await this.supabase.client.from('collection_cards').delete().in('id', toDelete);
-      if (deleteError) throw deleteError;
+    // finally: auch ein halb durchgelaufener Batch soll im Backup landen (der Abgleich liest, was wirklich in Supabase steht).
+    try {
+      if (toDelete.length > 0) {
+        await this.port.deleteRows(toDelete);
+      }
+      // Each targets a distinct row id, so there's nothing to serialize for -
+      // running them concurrently instead of one at a time is what actually
+      // delivers the "batch the writes" win this rewrite is for; a plain
+      // sequential loop here would still cost one round trip per partially-
+      // drained row, same as before.
+      await Promise.all(
+        toUpdate.map(({ id, quantity }) => this.port.updateRow(id, { quantity })),
+      );
+    } finally {
+      this.backup.syncIds('collection_cards', [...toDelete, ...toUpdate.map(({ id }) => id)]);
     }
-    // Each targets a distinct row id, so there's nothing to serialize for -
-    // running them concurrently instead of one at a time is what actually
-    // delivers the "batch the writes" win this rewrite is for; a plain
-    // sequential loop here would still cost one round trip per partially-
-    // drained row, same as before.
-    await Promise.all(
-      toUpdate.map(async ({ id, quantity }) => {
-        const { error: updateError } = await this.supabase.client.from('collection_cards').update({ quantity }).eq('id', id);
-        if (updateError) throw updateError;
-      }),
-    );
   }
 }

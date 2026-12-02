@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
-import { SupabaseService } from './supabase.service';
+import { ActiveFunctions } from '../backend/functions';
 import { RequestQueue } from '../utils/request-queue';
 import { readTtlCache, writeTtlCache } from '../utils/ttl-cache';
 
@@ -157,7 +157,7 @@ export interface YgoTopDeck {
  */
 @Injectable({ providedIn: 'root' })
 export class YgoprodeckDecksService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly functions = inject(ActiveFunctions);
 
   private readonly queue = new RequestQueue(MIN_DELAY_MS);
   private rateLimitedUntil = 0;
@@ -190,9 +190,7 @@ export class YgoprodeckDecksService {
 
   private async loadTopDecks(category: string): Promise<YgoTopDeck[]> {
     const { data, error } = await this.queue.add(() =>
-      this.supabase.client.functions.invoke<YgoTopDeck[]>('ygoprodeck-decks-proxy', {
-        body: { category, sort: 'Deck Views' },
-      }),
+      this.functions.invoke<YgoTopDeck[]>('ygoprodeck-decks-proxy', { category, sort: 'Deck Views' }),
     );
     if (error) {
       if (error instanceof FunctionsHttpError && error.context?.status === 403) {

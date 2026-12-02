@@ -6,7 +6,7 @@ import { CardApiService } from './card-api.interface';
 import { MtgApiService } from './mtg-api.service';
 import { MtgPreconService } from './mtg-precon.service';
 import { PokemonApiService } from './pokemon-api.service';
-import { SupabaseService } from './supabase.service';
+import { ActiveAuth, ActiveGames } from '../backend';
 import { YugiohApiService } from './yugioh-api.service';
 import { YugiohPreconService } from './yugioh-precon.service';
 
@@ -20,7 +20,8 @@ const GAME_STORAGE_KEY = 'tcg-collector-game';
 
 @Injectable({ providedIn: 'root' })
 export class GameService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly gamesPort = inject(ActiveGames);
+  private readonly auth = inject(ActiveAuth);
   private readonly mtgApi = inject(MtgApiService);
   private readonly yugiohApi = inject(YugiohApiService);
   private readonly pokemonApi = inject(PokemonApiService);
@@ -68,18 +69,14 @@ export class GameService {
   /** Explicit game pick from the select-game screen (or the header's "switch game" link) - unlike setGame(), also records the choice in Supabase so AuthService.hasChosenGame() is true from then on, on any device. */
   async chooseGame(slug: GameSlug): Promise<void> {
     this.setGame(slug);
-    const { error } = await this.supabase.client.auth.updateUser({ data: { active_game: slug } });
-    if (error) throw error;
+    await this.auth.updateUserMetadata({ active_game: slug });
   }
 
   private async loadGames() {
-    const { data, error } = await this.supabase.client
-      .from('games')
-      .select('id, slug, name')
-      .returns<Game[]>();
-
-    if (!error && data) {
-      this.games.set(data);
+    try {
+      this.games.set(await this.gamesPort.fetchGames());
+    } catch {
+      // wie bisher: ohne Spieleliste weiterlaufen (currentGameId bleibt null)
     }
     this.resolveReady();
   }

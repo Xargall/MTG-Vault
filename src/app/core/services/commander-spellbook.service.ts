@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import { CommanderSpellbookResult } from '../../features/decks/commander-bracket';
-import { SupabaseService } from './supabase.service';
+import { ActiveFunctions } from '../backend/functions';
 
 // Same reasoning as EdhrecService/MoxfieldService's own cooldown - if the
 // commanderspellbook-proxy itself gets blocked (or errors) once, pausing
@@ -29,7 +29,7 @@ export interface CardInDeckRequest {
  */
 @Injectable({ providedIn: 'root' })
 export class CommanderSpellbookService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly functions = inject(ActiveFunctions);
 
   private rateLimitedUntil = 0;
 
@@ -41,9 +41,9 @@ export class CommanderSpellbookService {
       throw new Error('Commander Spellbook ist gerade nicht erreichbar - bitte später erneut versuchen.');
     }
 
-    const { data, error } = await this.supabase.client.functions.invoke<CommanderSpellbookResult & { error?: string }>(
+    const { data, error } = await this.functions.invoke<CommanderSpellbookResult & { error?: string }>(
       'commanderspellbook-proxy',
-      { body: { main, commanders } },
+      { main, commanders },
     );
 
     if (error) {

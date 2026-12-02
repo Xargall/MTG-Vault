@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { AverageDeckCard } from './edhrec.service';
-import { SupabaseService } from './supabase.service';
+import { ActiveFunctions } from '../backend/functions';
 import { readTtlCache, writeTtlCache } from '../utils/ttl-cache';
 
 // Same TTL/pattern as MoxfieldService's own localStorage cache - a format's
@@ -75,7 +75,7 @@ function sortKey(deck: MtgoTopDeck): number {
  */
 @Injectable({ providedIn: 'root' })
 export class MtgoService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly functions = inject(ActiveFunctions);
 
   private readonly topDecksCache = new Map<string, Promise<MtgoTopDeck[]>>();
   private readonly deckCardsCache = new Map<string, Promise<AverageDeckCard[]>>();
@@ -183,7 +183,7 @@ export class MtgoService {
   }
 
   private async invoke<T>(body: Record<string, unknown>): Promise<T> {
-    const { data, error } = await this.supabase.client.functions.invoke<T>('mtgo-proxy', { body });
+    const { data, error } = await this.functions.invoke<T>('mtgo-proxy', body);
     if (error) throw error;
     return data as T;
   }

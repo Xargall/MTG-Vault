@@ -1,7 +1,8 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { SupabaseService } from './supabase.service';
+import { ActiveAuth } from '../backend';
+import { BackupSyncService } from './backup-sync.service';
 import { DemoSeedService } from './demo-seed.service';
 
 const PENDING_INVITE_TOKEN_KEY = 'tcgvault.pendingInviteToken';
@@ -9,11 +10,13 @@ const GUEST_TTL_MS = 24 * 60 * 60 * 1000;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly port = inject(ActiveAuth);
+  private readonly backup = inject(BackupSyncService);
   private readonly demoSeed = inject(DemoSeedService);
   private readonly router = inject(Router);
 
-  readonly session = this.supabase.session;
+  readonly session = this.port.session;
+  readonly ready = this.port.ready;
   readonly isAuthenticated = computed(() => this.session() !== null);
 
   readonly isGuest = computed(() => this.session()?.user.is_anonymous === true);
@@ -79,8 +82,8 @@ export class AuthService {
     // session becoming ready and move off that page. Skip /auth/callback
     // itself here - that page runs its own async invite check first and
     // decides where to go (see finalizeGoogleSignIn).
-    this.supabase.client.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' && session && window.location.pathname !== '/auth/callback') {
+    this.port.onSignedIn(() => {
+      if (window.location.pathname !== '/auth/callback') {
         if (this.suppressNextSignInNavigate) {
           this.suppressNextSignInNavigate = false;
           return;
@@ -101,9 +104,9 @@ export class AuthService {
   }
 
   async verifyInviteCode(code: string): Promise<string> {
-    const { data, error } = await this.supabase.client.rpc('verify_invite_code', { p_code: code });
-    if (error || !data) throw new Error('invite_invalid');
-    return data as string;
+    const token = await this.port.verifyInvite(code);
+    if (!token) throw new Error('invite_invalid');
+    return token;
   }
 
   recordPendingInviteToken(token: string) {
@@ -117,14 +120,8 @@ export class AuthService {
   }
 
   async isCurrentUserInvited(): Promise<boolean> {
-    const uid = this.session()?.user.id;
-    if (!uid) return false;
-    const { data } = await this.supabase.client
-      .from('invited_users')
-      .select('user_id')
-      .eq('user_id', uid)
-      .maybeSingle();
-    return !!data;
+    if (!this.session()?.user.id) return false;
+    return this.port.isInvited();
   }
 
   async finalizeGoogleSignIn(): Promise<'ok' | 'rejected'> {
@@ -132,14 +129,11 @@ export class AuthService {
 
     const pendingToken = this.consumePendingInviteToken();
     if (pendingToken) {
-      const { data } = await this.supabase.client.rpc('redeem_invite_for_current_user', {
-        p_token: pendingToken,
-      });
-      if (data) return 'ok';
+      if (await this.port.redeemInvite(pendingToken)) return 'ok';
     }
 
     try {
-      await this.supabase.client.rpc('delete_unprivileged_account');
+      await this.port.deleteAccount();
     } catch {
       // best-effort cleanup; signOut() below still runs regardless
     }
@@ -148,73 +142,54 @@ export class AuthService {
   }
 
   async signUpWithEmail(email: string, password: string, inviteToken: string) {
-    const { error } = await this.supabase.client.auth.signUp({
-      email,
-      password,
-      options: { data: { invite_token: inviteToken } },
-    });
-    if (error) throw error;
+    await this.port.signUp(email, password, inviteToken);
   }
 
   async signInWithEmail(email: string, password: string) {
-    const { error } = await this.supabase.client.auth.signInWithPassword({ email, password });
-    if (error) throw error;
+    await this.port.signInWithPassword(email, password);
   }
 
   async signInWithGoogle() {
-    const { error } = await this.supabase.client.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
-    if (error) throw error;
+    await this.port.signInWithGoogle();
   }
 
   async signInAsGuest() {
     this.suppressNextSignInNavigate = true;
-    const { data, error } = await this.supabase.client.auth.signInAnonymously();
-    if (error) {
+    let created: boolean;
+    try {
+      created = await this.port.signInAnonymously();
+    } catch (error) {
       this.suppressNextSignInNavigate = false;
       throw error;
     }
 
-    if (data.user) {
+    if (created) {
       await this.demoSeed.seed();
     }
   }
 
   async signOut() {
-    const { error } = await this.supabase.client.auth.signOut();
-    if (error) throw error;
+    await this.port.signOut();
   }
 
   async markGeminiOnboardingSeen() {
-    await this.supabase.client.auth.updateUser({ data: { gemini_onboarding_seen: true } });
+    await this.port.updateUserMetadata({ gemini_onboarding_seen: true });
+    this.backup.syncProfile();
   }
 
   async updateDisplayName(name: string) {
     const trimmed = name.trim();
     if (!trimmed) throw new Error('name_required');
-    const { error } = await this.supabase.client.auth.updateUser({ data: { display_name: trimmed } });
-    if (error) throw error;
+    await this.port.updateUserMetadata({ display_name: trimmed });
+    this.backup.syncProfile();
   }
 
-  /** Uploads to the user's own folder in the public `avatars` bucket (see supabase/sql/013_avatar_storage.sql - storage RLS only lets a user write under their own uid), then points user_metadata.avatar_url at its public URL. Always the same path (upsert) so a re-upload replaces rather than accumulates files; the cache-busting query param keeps the browser from keeping the old image around under that same URL. */
+  /** Lädt das Profilbild hoch (Supabase-Bucket bzw. Django-Media-Volume, je nach Backend) und setzt user_metadata.avatar_url. */
   async uploadAvatar(file: File) {
     const uid = this.session()?.user.id;
     if (!uid) throw new Error('not_authenticated');
-
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-    const path = `${uid}/avatar.${ext}`;
-
-    const { error: uploadError } = await this.supabase.client.storage
-      .from('avatars')
-      .upload(path, file, { upsert: true, cacheControl: '3600' });
-    if (uploadError) throw uploadError;
-
-    const { data } = this.supabase.client.storage.from('avatars').getPublicUrl(path);
-    const { error } = await this.supabase.client.auth.updateUser({
-      data: { avatar_url: `${data.publicUrl}?v=${Date.now()}` },
-    });
-    if (error) throw error;
+    await this.port.uploadAvatar(file);
+    this.backup.syncAvatar(`${uid}/avatar.${file.name.split('.').pop()?.toLowerCase() || 'jpg'}`);
+    this.backup.syncProfile();
   }
 }

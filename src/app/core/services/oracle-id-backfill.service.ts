@@ -3,6 +3,9 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { GameService } from './game.service';
 import { MtgApiService } from './mtg-api.service';
+import { BackupSyncService } from './backup-sync.service';
+import { ActiveAuth } from '../backend';
+import { isDjangoBackend } from '../backend';
 import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
 
@@ -38,6 +41,8 @@ interface LegacyRow {
 @Injectable({ providedIn: 'root' })
 export class OracleIdBackfillService {
   private readonly supabase = inject(SupabaseService);
+  private readonly auth = inject(ActiveAuth);
+  private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
   private readonly mtgApi = inject(MtgApiService);
   private readonly toast = inject(ToastService);
@@ -49,13 +54,15 @@ export class OracleIdBackfillService {
   async start(): Promise<void> {
     if (this.started) return;
     this.started = true;
+    // Einmalige Reparatur alter Supabase-Zeilen; der Django-Bestand stammt aus dem Import und neue Zeilen tragen die Werte schon.
+    if (isDjangoBackend()) return;
 
-    await Promise.all([this.supabase.ready, this.gameService.ready]);
+    await Promise.all([this.auth.ready, this.gameService.ready]);
     // Nothing to backfill for a signed-out visitor (RLS would just return
     // nothing anyway) - and oracle_id is a Scryfall/MTG-only concept (see
     // card.model.ts), so this is scoped to the MTG game id specifically,
     // never Yu-Gi-Oh/Pokémon rows (which would never resolve one).
-    if (!this.supabase.session()) return;
+    if (!this.auth.session()) return;
 
     const mtgGameId = this.gameService.games().find((game) => game.slug === 'mtg')?.id;
     if (!mtgGameId) return;
@@ -124,7 +131,10 @@ export class OracleIdBackfillService {
             .from('collection_cards')
             .update({ oracle_id: oracleId })
             .eq('id', row.id);
-          if (!updateError) this.backfilledAny = true;
+          if (!updateError) {
+            this.backfilledAny = true;
+            this.backup.syncIds('collection_cards', [row.id]);
+          }
         } catch (e) {
           // A single row failing shouldn't stop the rest of the batch -
           // just log and move on; it stays null and gets retried on the

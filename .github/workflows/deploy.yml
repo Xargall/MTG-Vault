@@ -31,6 +31,10 @@ jobs:
             production: true,
             supabaseUrl: '${{ secrets.SUPABASE_URL }}',
             supabaseAnonKey: '${{ secrets.SUPABASE_ANON_KEY }}',
+            // Supabase führt; Django-Backend (siehe environment.example.ts) ist hier bewusst aus
+            backend: 'supabase' as 'supabase' | 'django',
+            googleClientId: '',
+            backupApiUrl: '',
           };
           EOF
 
