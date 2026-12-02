@@ -6,7 +6,7 @@ import { ApiError, DjangoApi } from './django-api';
 
 const PENDING_INVITE_TOKEN_KEY = 'tcgvault.pendingInviteToken';
 
-/** Anmeldung gegen das eigene Django-Backend (eigene Tokens, kein Supabase). */
+/** Sign-in against the own Django backend (own tokens, no Supabase). */
 @Injectable({ providedIn: 'root' })
 export class DjangoAuth extends AuthPort {
   private readonly api = inject(DjangoApi);
@@ -25,7 +25,7 @@ export class DjangoAuth extends AuthPort {
     return this.api.login('/auth/password/login/', { email, password });
   }
 
-  /** Google Identity Services liefert ein ID-Token (kein Redirect); das Backend prüft es und verlangt für neue Konten den vorgemerkten Einladungs-Token. */
+  /** Google Identity Services returns an ID token (no redirect); the backend verifies it and requires the pending invite token for new accounts. */
   async signInWithGoogle() {
     const clientId = (environment as { googleClientId?: string }).googleClientId;
     if (!clientId) throw new Error('google_not_configured');

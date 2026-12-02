@@ -54,7 +54,7 @@ export class OracleIdBackfillService {
   async start(): Promise<void> {
     if (this.started) return;
     this.started = true;
-    // Einmalige Reparatur alter Supabase-Zeilen; der Django-Bestand stammt aus dem Import und neue Zeilen tragen die Werte schon.
+    // One-time repair of old Supabase rows; the Django data comes from the import and new rows already carry the values.
     if (isDjangoBackend()) return;
 
     await Promise.all([this.auth.ready, this.gameService.ready]);
@@ -104,11 +104,11 @@ export class OracleIdBackfillService {
       // service just quietly has nothing to do until the migration runs.
       if (error.code === '42703') {
         console.warn(
-          'Oracle-ID-Backfill: Spalte fehlt noch in collection_cards - wurde supabase/sql/015_oracle_id_and_deck_binding.sql schon ausgeführt?',
+          'Oracle-ID backfill: column still missing in collection_cards - has supabase/sql/015_oracle_id_and_deck_binding.sql been run?',
           error,
         );
       } else {
-        console.error('Oracle-ID-Backfill: Batch-Abfrage fehlgeschlagen', error);
+        console.error('Oracle-ID backfill: batch query failed', error);
       }
       this.finish();
       return;
@@ -139,7 +139,7 @@ export class OracleIdBackfillService {
           // A single row failing shouldn't stop the rest of the batch -
           // just log and move on; it stays null and gets retried on the
           // next app start.
-          console.error('Oracle-ID-Backfill fehlgeschlagen für Zeile', row.id, e);
+          console.error('Oracle-ID backfill failed for row', row.id, e);
         }
       }),
     );

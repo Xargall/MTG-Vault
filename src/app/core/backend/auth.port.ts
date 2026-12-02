@@ -1,6 +1,6 @@
 import { Signal } from '@angular/core';
 
-/** Nutzer-/Session-Form, die die App liest - bewusst die Teilmenge von supabase-js, die alle Aufrufer schon nutzen. */
+/** User/session shape the app reads - deliberately the subset of supabase-js that all callers already use. */
 export interface AppUser {
   id: string;
   email?: string | null;
@@ -15,24 +15,24 @@ export interface AppSession {
   user: AppUser;
 }
 
-/** Anmeldung/Profil, unabhängig vom Backend (Supabase oder eigenes Django, siehe environment.backend). */
+/** Sign-in/profile, independent of the backend (Supabase or own Django, see environment.backend). */
 export abstract class AuthPort {
   abstract readonly session: Signal<AppSession | null>;
-  /** Erfüllt, sobald die gespeicherte Session geladen ist (Guards warten darauf). */
+  /** Resolves once the stored session is loaded (guards wait for it). */
   abstract readonly ready: Promise<void>;
-  /** Ruft `cb` bei jeder frischen Anmeldung auf (nicht beim Wiederherstellen einer alten Session). */
+  /** Calls `cb` on every fresh sign-in (not when an old session is restored). */
   abstract onSignedIn(cb: () => void): void;
   abstract signUp(email: string, password: string, inviteToken: string): Promise<void>;
   abstract signInWithPassword(email: string, password: string): Promise<void>;
   abstract signInWithGoogle(): Promise<void>;
-  /** true, wenn ein Gast-Konto angelegt wurde. */
+  /** true if a guest account was created. */
   abstract signInAnonymously(): Promise<boolean>;
   abstract signOut(): Promise<void>;
-  /** Mischt `data` in user_metadata (Schlüssel mit null werden gelöscht). */
+  /** Merges `data` into user_metadata (keys set to null are deleted). */
   abstract updateUserMetadata(data: Record<string, unknown>): Promise<void>;
-  /** Lädt das Bild hoch und setzt user_metadata.avatar_url darauf. */
+  /** Uploads the image and points user_metadata.avatar_url at it. */
   abstract uploadAvatar(file: File): Promise<void>;
-  /** Gültiger Einladungscode -> Einlöse-Token, sonst null. */
+  /** Valid invite code -> redeem token, otherwise null. */
   abstract verifyInvite(code: string): Promise<string | null>;
   abstract isInvited(): Promise<boolean>;
   abstract redeemInvite(token: string): Promise<boolean>;

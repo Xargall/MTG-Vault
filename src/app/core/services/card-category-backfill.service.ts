@@ -55,7 +55,7 @@ export class CardCategoryBackfillService {
   async start(): Promise<void> {
     if (this.started) return;
     this.started = true;
-    // Einmalige Reparatur alter Supabase-Zeilen; der Django-Bestand stammt aus dem Import und neue Zeilen tragen die Werte schon.
+    // One-time repair of old Supabase rows; the Django data comes from the import and new rows already carry the values.
     if (isDjangoBackend()) return;
 
     if (localStorage.getItem(DONE_STORAGE_KEY) === '1') return;
@@ -103,7 +103,7 @@ export class CardCategoryBackfillService {
     const { data, error } = await query.returns<LegacyRow[]>();
 
     if (error) {
-      console.error('Card-Category-Backfill: Batch-Abfrage fehlgeschlagen', error);
+      console.error('Card-category backfill: batch query failed', error);
       this.finish();
       return;
     }
@@ -127,7 +127,7 @@ export class CardCategoryBackfillService {
             this.backup.syncIds('collection_cards', [row.id]);
           }
         } catch (e) {
-          console.error('Card-Category-Backfill fehlgeschlagen für Zeile', row.id, e);
+          console.error('Card-category backfill failed for row', row.id, e);
         }
       }),
     );

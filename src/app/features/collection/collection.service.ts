@@ -225,8 +225,8 @@ export class CollectionService {
     const gameId = this.gameService.currentGameId();
     if (!gameId) throw new Error('Kein aktives Spiel.');
 
-    // `finish`/`language`/`set_code` gehören zum Stapel-Schlüssel (siehe CollectionCardRow.set_code): ein Halo- oder deutsches
-    // Exemplar stapelt getrennt von einem englischen Nonfoil derselben card_id. Der Adapter macht das atomar.
+    // `finish`/`language`/`set_code` are part of the stack key (see CollectionCardRow.set_code): a halo or German
+    // copy stacks separately from an English nonfoil of the same card_id. The adapter does this atomically.
     const result = await this.port.addStack({
       game_id: gameId,
       card_id: cardId,
@@ -322,7 +322,7 @@ export class CollectionService {
       }
     }
 
-    // finally: auch ein halb durchgelaufener Batch soll im Backup landen (der Abgleich liest, was wirklich in Supabase steht).
+    // finally: even a half-finished batch should land in the backup (the reconcile reads what is really in Supabase).
     try {
       if (toDelete.length > 0) {
         await this.port.deleteRows(toDelete);

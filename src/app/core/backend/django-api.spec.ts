@@ -61,7 +61,7 @@ describe('DjangoApi / DjangoAuth', () => {
     vi.unstubAllGlobals();
   });
 
-  it('meldet als Gast an, speichert die Session und meldet die frische Anmeldung', async () => {
+  it('signs in as a guest, stores the session and reports the fresh sign-in', async () => {
     const { api, auth } = make();
     const signedIn = vi.fn();
     auth.onSignedIn(signedIn);
@@ -72,7 +72,7 @@ describe('DjangoApi / DjangoAuth', () => {
     expect(signedIn).toHaveBeenCalledTimes(1);
   });
 
-  it('stellt eine gespeicherte Session beim Start wieder her, ohne "frische Anmeldung"', async () => {
+  it('restores a stored session on start without a "fresh sign-in"', async () => {
     localStorage.setItem(KEY, JSON.stringify({ access_token: 'a9', refresh_token: 'r9', expires_at: Date.now() + 3_600_000, user }));
     const { api, auth } = make();
     const signedIn = vi.fn();
@@ -83,7 +83,7 @@ describe('DjangoApi / DjangoAuth', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('erneuert eine fast abgelaufene Session beim Start (ready wartet darauf)', async () => {
+  it('refreshes an almost expired session on start (ready waits for it)', async () => {
     localStorage.setItem(KEY, JSON.stringify({ access_token: 'old', refresh_token: 'r0', expires_at: Date.now() + 5_000, user }));
     respond = () => ({ status: 200, json: tokens(2) });
     const { api } = make();
@@ -92,7 +92,7 @@ describe('DjangoApi / DjangoAuth', () => {
     expect(api.session()?.access_token).toBe('a2');
   });
 
-  it('wiederholt bei 401 einmal nach einer Erneuerung', async () => {
+  it('retries once after a refresh on 401', async () => {
     const { api } = make();
     await api.login('/auth/guest/', {});
     respond = (c) =>
@@ -110,7 +110,7 @@ describe('DjangoApi / DjangoAuth', () => {
     ]);
   });
 
-  it('meldet ab, wenn die Erneuerung abgelehnt wird (Kette ungültig), behält die Session aber bei Netzwerkfehlern', async () => {
+  it('signs out when the refresh is rejected (chain invalid) but keeps the session on network errors', async () => {
     const { api } = make();
     await api.login('/auth/guest/', {});
     respond = () => ({ status: 401, json: { detail: 'invalid_refresh_token' } });
@@ -128,7 +128,7 @@ describe('DjangoApi / DjangoAuth', () => {
     expect(api.session()).not.toBeNull();
   });
 
-  it('führt parallele Erneuerungen zu einer zusammen (Refresh-Tokens rotieren)', async () => {
+  it('merges parallel refreshes into one (refresh tokens rotate)', async () => {
     const { api } = make();
     await api.login('/auth/guest/', {});
     localStorage.setItem(KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(KEY)!), expires_at: Date.now() + 1000 }));
@@ -138,10 +138,10 @@ describe('DjangoApi / DjangoAuth', () => {
     expect(calls.filter((c) => c.url.endsWith('/auth/refresh/'))).toHaveLength(1);
   });
 
-  it('übernimmt die Erneuerung eines anderen Tabs, statt dasselbe Refresh-Token noch einmal zu verwenden', async () => {
+  it('adopts the refresh of another tab instead of using the same refresh token again', async () => {
     const { api } = make();
     await api.login('/auth/guest/', {});
-    // anderer Tab hat inzwischen erneuert und frische Tokens gespeichert
+    // another tab has refreshed in the meantime and stored fresh tokens
     localStorage.setItem(KEY, JSON.stringify({ access_token: 'a7', refresh_token: 'r7', expires_at: Date.now() + 3_600_000, user }));
     calls.length = 0;
     expect(await api.refresh()).toBe(true);
@@ -149,7 +149,7 @@ describe('DjangoApi / DjangoAuth', () => {
     expect(api.session()?.access_token).toBe('a7');
   });
 
-  it('Metadaten: PATCH /me/ mit Merge und lokale Session wird nachgezogen', async () => {
+  it('metadata: PATCH /me/ with merge and the local session follows', async () => {
     const { api, auth } = make();
     await api.login('/auth/guest/', {});
     respond = () => ({ status: 200, json: { user_metadata: { display_name: 'Jo' } } });
@@ -158,7 +158,7 @@ describe('DjangoApi / DjangoAuth', () => {
     expect(api.session()?.user.user_metadata).toEqual({ display_name: 'Jo' });
   });
 
-  it('Einladung: verify ohne Login, ungültiger Code -> null; redeem/isInvited mit Login', async () => {
+  it('invite: verify without login, invalid code -> null; redeem/isInvited with login', async () => {
     const { api, auth } = make();
     respond = () => ({ status: 200, json: { token: 'tok' } });
     expect(await auth.verifyInvite('CODE')).toBe('tok');
@@ -174,7 +174,7 @@ describe('DjangoApi / DjangoAuth', () => {
     expect(await auth.isInvited()).toBe(false);
   });
 
-  it('Abmelden widerruft den Refresh-Token serverseitig und leert den Speicher', async () => {
+  it('sign-out revokes the refresh token server-side and clears the storage', async () => {
     const { api, auth } = make();
     await api.login('/auth/guest/', {});
     respond = () => ({ status: 204 });
@@ -184,7 +184,7 @@ describe('DjangoApi / DjangoAuth', () => {
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
-  it('Google ohne client id schlägt klar fehl', async () => {
+  it('Google without a client id fails clearly', async () => {
     const { auth } = make();
     await expect(auth.signInWithGoogle()).rejects.toThrow('google_not_configured');
   });

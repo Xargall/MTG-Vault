@@ -8,8 +8,8 @@ import { failoverFetch, mirrorFetch } from './backup-failover';
 
 @Injectable({ providedIn: 'root' })
 export class SupabaseService {
-  // Django-Modus: dieser Client ist nur noch der Lese-Zugang zu den Karten-Mirrors (Anfragen gehen übersetzt an Django, nie an Supabase).
-  // Sonst: liest bei Supabase-Ausfall aus dem Django-Backup (nur wenn backupApiUrl gesetzt).
+  // Django mode: this client is only the read access to the card mirrors (requests go translated to Django, never to Supabase).
+  // Otherwise: reads from the Django backup on a Supabase outage (only when backupApiUrl is set).
   private readonly django = isDjangoBackend() ? inject(DjangoApi) : null;
   readonly client: SupabaseClient = createClient(environment.supabaseUrl || 'http://unused.invalid', environment.supabaseAnonKey || 'unused', {
     global: { fetch: isDjangoBackend() ? mirrorFetch(() => this.django!.bearer()) : failoverFetch() },

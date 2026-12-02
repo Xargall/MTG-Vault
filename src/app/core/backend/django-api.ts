@@ -5,7 +5,7 @@ import { AppSession, AppUser } from './auth.port';
 
 const STORAGE_KEY = 'tcgvault.django.session';
 const REFRESH_LOCK = 'tcgvault-django-refresh';
-const REFRESH_MARGIN_MS = 60_000; // 1 min vor Ablauf erneuern
+const REFRESH_MARGIN_MS = 60_000; // refresh 1 min before expiry
 
 interface Stored {
   access_token: string;
@@ -23,7 +23,7 @@ export class ApiError extends Error {
   }
 }
 
-/** Eigene Sitzung gegen das Django-Backend: Token-Speicher, Erneuerung (tab-sicher) und authentifizierte Requests. */
+/** Own session against the Django backend: token storage, refresh (tab-safe) and authenticated requests. */
 @Injectable({ providedIn: 'root' })
 export class DjangoApi {
   readonly session = signal<AppSession | null>(null);
@@ -36,7 +36,7 @@ export class DjangoApi {
   constructor() {
     this.stored = this.read();
     this.publish();
-    // Ein anderer Tab hat sich an-/abgemeldet oder erneuert: übernehmen, statt mit einem veralteten Refresh-Token zu kollidieren
+    // Another tab signed in/out or refreshed: adopt that instead of colliding with a stale refresh token
     addEventListener('storage', (e) => {
       if (e.key !== STORAGE_KEY) return;
       this.stored = this.read();
@@ -53,7 +53,7 @@ export class DjangoApi {
     this.signedInListeners.push(cb);
   }
 
-  /** Anmelde-Endpunkt (/auth/...): speichert die Session und meldet die frische Anmeldung. */
+  /** Sign-in endpoint (/auth/...): stores the session and reports the fresh sign-in. */
   async login(path: string, body: Record<string, unknown>): Promise<void> {
     const res = await this.raw('POST', path, body);
     this.store(res as SessionResponse);
@@ -66,7 +66,7 @@ export class DjangoApi {
     if (refresh) await this.raw('POST', '/auth/logout/', { refresh_token: refresh }).catch(() => undefined); // best effort
   }
 
-  /** Profil-Änderung (user_metadata) in der lokalen Session nachziehen. */
+  /** Apply a profile change (user_metadata) to the local session. */
   patchUser(user: Partial<AppUser>) {
     if (!this.stored) return;
     this.stored = { ...this.stored, user: { ...this.stored.user, ...user } };
@@ -74,7 +74,7 @@ export class DjangoApi {
     this.publish();
   }
 
-  /** Authentifizierter Request; bei 401 einmal erneuern und wiederholen. */
+  /** Authenticated request; on 401 refresh once and retry. */
   async request<T = unknown>(method: string, path: string, opts: { body?: unknown; form?: FormData; auth?: boolean } = {}): Promise<T> {
     const auth = opts.auth ?? true;
     const used = auth ? this.stored?.access_token : undefined;
@@ -82,13 +82,13 @@ export class DjangoApi {
     try {
       return (await send()) as T;
     } catch (e) {
-      // 401 trotz (laut Uhr) gültigem Token: der Server hat ihn abgelehnt -> wirklich erneuern, es sei denn ein anderer Tab war schon schneller
+      // 401 despite a token that is valid by the clock: the server rejected it -> really refresh, unless another tab was faster
       if (auth && e instanceof ApiError && e.status === 401 && this.stored && (await this.refresh(used))) return (await send()) as T;
       throw e;
     }
   }
 
-  // ---------------------------------------------------------------- intern
+  // ---------------------------------------------------------------- internal
   private async raw(method: string, path: string, body?: unknown, form?: FormData, token?: string): Promise<unknown> {
     const headers: Record<string, string> = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -100,22 +100,22 @@ export class DjangoApi {
     return data;
   }
 
-  /** Gültiges Access-Token für Aufrufe außerhalb von request() (z. B. Streaming-Downloads); erneuert bei Bedarf vorher. */
+  /** Valid access token for calls outside request() (e.g. streaming downloads); refreshes beforehand if needed. */
   async bearer(): Promise<string | null> {
     await this.refresh();
     return this.stored?.access_token ?? null;
   }
 
-  /** Erneuert die Session; true bei Erfolg. Single-Flight und über Tabs per Web Lock serialisiert (Refresh-Tokens rotieren: zwei parallele Erneuerungen würden die Kette als Diebstahl widerrufen). */
+  /** Refreshes the session; true on success. Single-flight and serialized across tabs via Web Lock (refresh tokens rotate: two parallel refreshes would make the chain be revoked as theft). */
   refresh(rejectedAccessToken?: string): Promise<boolean> {
     this.refreshing ??= this.refreshLocked(rejectedAccessToken).finally(() => (this.refreshing = null));
     return this.refreshing;
   }
 
-  /** `rejectedAccessToken`: das Token, das der Server gerade mit 401 abgelehnt hat - dann wird unabhängig von der Uhr erneuert. */
+  /** `rejectedAccessToken`: the token the server just rejected with 401 - then refresh regardless of the clock. */
   private async refreshLocked(rejectedAccessToken?: string): Promise<boolean> {
     const run = async () => {
-      this.stored = this.read(); // evtl. hat ein anderer Tab gerade erneuert
+      this.stored = this.read(); // another tab may have just refreshed
       const current = this.stored;
       if (!current) return false;
       const anotherTabRefreshed = rejectedAccessToken !== undefined && current.access_token !== rejectedAccessToken;
@@ -127,8 +127,8 @@ export class DjangoApi {
         this.store((await this.raw('POST', '/auth/refresh/', { refresh_token: current.refresh_token })) as SessionResponse);
         return true;
       } catch (e) {
-        if (e instanceof ApiError && e.status === 401) this.clear(); // Kette ungültig -> abgemeldet
-        return false; // Netzwerkfehler: Session behalten, später erneut versuchen
+        if (e instanceof ApiError && e.status === 401) this.clear(); // chain invalid -> signed out
+        return false; // network error: keep the session, try again later
       }
     };
     return navigator.locks ? navigator.locks.request(REFRESH_LOCK, run) : run();

@@ -3,13 +3,13 @@ import { signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
 
 /**
- * Read-Failover: Ist Supabase nicht erreichbar (Netzwerkfehler, Timeout, 5xx), werden LESENDE PostgREST-Abfragen
- * an das Django-Backup (`environment.backupApiUrl`) umgeleitet und dort 1:1 beantwortet - die Services merken
- * nichts davon, weil die Antwort dieselbe Form wie die von Supabase hat. Schreiben wird nie umgeleitet.
- * Ohne backupApiUrl ist das komplett aus.
+ * Read failover: when Supabase is unreachable (network error, timeout, 5xx), READING PostgREST queries are
+ * redirected to the Django backup (`environment.backupApiUrl`) and answered there 1:1 - the services notice
+ * nothing of it because the response has the same shape as Supabase's. Writes are never redirected.
+ * Without backupApiUrl this is completely off.
  */
 
-/** true, solange die letzte Antwort aus dem Backup kam (für Hinweis im UI). */
+/** true while the last response came from the backup (for the UI notice). */
 export const backupReadMode = signal(false);
 
 const TABLES: Record<string, string> = {
@@ -23,7 +23,7 @@ const TABLES: Record<string, string> = {
   ygoprodeck_print_codes: 'ygoprodeck-print-codes',
 };
 
-// RPC -> [Django-Pfad, Methode, Argumente -> Query-Parameter (nur GET)]
+// RPC -> [Django path, method, arguments -> query parameters (GET only)]
 const RPCS: Record<string, { path: string; get?: Record<string, string> }> = {
   scryfall_cards_by_name: { path: 'scryfall-cards-by-name' },
   scryfall_cards_localized: { path: 'scryfall-cards-localized' },
@@ -42,9 +42,9 @@ const RPCS: Record<string, { path: string; get?: Record<string, string> }> = {
 };
 
 const SUPABASE_TIMEOUT_MS = 10_000;
-const BREAKER_MS = 30_000; // nach einem Ausfall so lange nicht erneut Supabase abwarten
+const BREAKER_MS = 30_000; // after an outage, do not wait for Supabase again for this long
 
-/** Wert-Liste aus `(a,"b,c",d)` */
+/** Value list from `(a,"b,c",d)` */
 function parseList(raw: string): string[] | null {
   if (!raw.startsWith('(') || !raw.endsWith(')')) return null;
   const body = raw.slice(1, -1);
@@ -64,7 +64,7 @@ function parseList(raw: string): string[] | null {
   return out;
 }
 
-/** ilike-Muster -> [Django-Lookup, Wert]; null bei Wildcards, die wir nicht exakt abbilden können (z. B. `%x`). */
+/** ilike pattern -> [Django lookup, value]; null for wildcards we cannot map exactly (e.g. `%x`). */
 function ilike(pattern: string): [string, string] | null {
   const lead = pattern.startsWith('%');
   const trail = pattern.endsWith('%') && !pattern.endsWith('\\%');
@@ -75,13 +75,13 @@ function ilike(pattern: string): [string, string] | null {
 }
 
 export interface Translated {
-  path: string; // relativ zu backupApiUrl
+  path: string; // relative to backupApiUrl
   query: URLSearchParams;
-  columns: string[] | null; // null = alle
+  columns: string[] | null; // null = all
   single: boolean;
 }
 
-/** PostgREST-GET-URL -> Django-Anfrage; null = nicht übersetzbar (dann bleibt es beim Supabase-Fehler). */
+/** PostgREST GET URL -> Django request; null = not translatable (the Supabase error then stands). */
 export function translateRead(url: URL, accept: string | null): Translated | null {
   const table = url.pathname.replace(/^.*\/rest\/v1\//, '');
   const target = TABLES[table];
@@ -90,7 +90,7 @@ export function translateRead(url: URL, accept: string | null): Translated | nul
   let columns: string[] | null = null;
   for (const [key, value] of url.searchParams) {
     if (key === 'select') {
-      if (value.includes('(')) return null; // Joins/Embedding nicht abbildbar
+      if (value.includes('(')) return null; // joins/embedding cannot be mapped
       columns = value.trim() === '*' ? null : value.split(',').map((c) => c.trim());
     } else if (key === 'limit' || key === 'offset') {
       q.set(key, value);
@@ -105,7 +105,7 @@ export function translateRead(url: URL, accept: string | null): Translated | nul
       else if (op === 'in') {
         const list = parseList(arg);
         if (!list) return null;
-        if (list.length === 0) q.append(`${key}__in`, '\u0000'); // leere Liste -> keine Treffer
+        if (list.length === 0) q.append(`${key}__in`, '\u0000'); // empty list -> no hits
         list.forEach((v) => q.append(`${key}__in`, v));
       } else if (op === 'is' && arg === 'null') q.append(`${key}__isnull`, 'true');
       else if (op === 'is' && (arg === 'true' || arg === 'false')) q.append(key, arg);
@@ -119,10 +119,10 @@ export function translateRead(url: URL, accept: string | null): Translated | nul
         const m = ilike(arg);
         if (!m) return null;
         q.append(`${key}__${m[0]}`, m[1]);
-      } else return null; // gt/lt/or/not.ilike/... bewusst nicht unterstützt
+      } else return null; // gt/lt/or/not.ilike/... deliberately not supported
     }
   }
-  if (target !== 'games' && !q.has('limit')) q.set('limit', '1000'); // wie PostgREST-Default
+  if (target !== 'games' && !q.has('limit')) q.set('limit', '1000'); // like the PostgREST default
   if (Number(q.get('limit')) > 5000) q.set('limit', '5000');
   return { path: `/api/${target}/`, query: q, columns, single: !!accept?.includes('vnd.pgrst.object') };
 }
@@ -135,7 +135,7 @@ function project(rows: Record<string, unknown>[], columns: string[] | null) {
 function bearer(init?: RequestInit, input?: RequestInfo | URL): string | null {
   const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
   const auth = headers.get('authorization');
-  return auth && auth !== `Bearer ${environment.supabaseAnonKey}` ? auth : null; // nur ein echtes User-Token taugt
+  return auth && auth !== `Bearer ${environment.supabaseAnonKey}` ? auth : null; // only a real user token will do
 }
 
 const json = (body: unknown, extra: Record<string, string> = {}) =>
@@ -143,7 +143,7 @@ const json = (body: unknown, extra: Record<string, string> = {}) =>
 
 const IN_CHUNK = 40; // gunicorn lehnt Request-Lines > 4094 Zeichen ab; 40 UUIDs bleiben deutlich darunter
 
-/** Lange `__in`-Listen in mehrere Requests teilen und die Zeilen zusammenführen. */
+/** Split long `__in` lists into several requests and merge the rows. */
 async function getChunked(query: URLSearchParams, get: (q: URLSearchParams) => Promise<Record<string, unknown>[]>) {
   const key = [...new Set(query.keys())].find((k) => k.endsWith('__in') && query.getAll(k).length > IN_CHUNK);
   if (!key) return get(query);
@@ -176,7 +176,7 @@ async function fromBackup(url: URL, init: RequestInit | undefined, input: Reques
     };
     const rows = project(await getChunked(t.query, get), t.columns);
     if (!t.single) return json(rows);
-    return rows.length ? json(rows[0]) : new Response(null, { status: 406 }); // wie PostgREST bei .single() ohne Treffer
+    return rows.length ? json(rows[0]) : new Response(null, { status: 406 }); // like PostgREST for .single() without a hit
   }
 
   if (method === 'POST' && isRpc) {
@@ -201,7 +201,7 @@ async function fromBackup(url: URL, init: RequestInit | undefined, input: Reques
   return null;
 }
 
-/** Django-Modus: Karten-Mirror-Tabellen (scryfall_cards, ygoprodeck_*) und deren RPCs werden immer aus Django gelesen - gleiche Übersetzung wie beim Failover, nur ohne Supabase-Versuch. */
+/** Django mode: card mirror tables (scryfall_cards, ygoprodeck_*) and their RPCs are always read from Django - same translation as the failover, just without a Supabase attempt. */
 export function mirrorFetch(getToken: () => Promise<string | null>): typeof fetch {
   return async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), location.href);
@@ -209,11 +209,11 @@ export function mirrorFetch(getToken: () => Promise<string | null>): typeof fetc
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     if (token) headers.set('authorization', `Bearer ${token}`);
     const res = await fromBackup(url, { ...init, headers }, input).catch(() => null);
-    return res ?? new Response(JSON.stringify({ message: 'Anfrage im Django-Modus nicht unterstützt' }), { status: 400, headers: { 'content-type': 'application/json' } });
+    return res ?? new Response(JSON.stringify({ message: 'Request not supported in Django mode' }), { status: 400, headers: { 'content-type': 'application/json' } });
   };
 }
 
-/** Fetch für den Supabase-Client: normal durchreichen, bei Ausfall lesend aus dem Backup antworten. */
+/** Fetch for the Supabase client: pass through normally, answer reads from the backup on an outage. */
 export function failoverFetch(realFetch: typeof fetch = (...a) => fetch(...a)): typeof fetch {
   let brokenUntil = 0;
   return async (input, init) => {
@@ -222,7 +222,7 @@ export function failoverFetch(realFetch: typeof fetch = (...a) => fetch(...a)): 
     const isRead =
       url.pathname.includes('/rest/v1/') &&
       (method === 'GET' || (method === 'POST' && url.pathname.includes('/rest/v1/rpc/') && !!RPCS[url.pathname.split('/rpc/')[1]]));
-    // Schreibzugriffe nie umleiten und nie per Timeout abbrechen (sie könnten trotzdem durchlaufen)
+    // never redirect writes and never abort them via timeout (they might go through anyway)
     if (!environment.backupApiUrl || !isRead) return realFetch(input, init);
 
     const tryBackup = async (cause: unknown) => {
@@ -250,7 +250,7 @@ export function failoverFetch(realFetch: typeof fetch = (...a) => fetch(...a)): 
       if (Date.now() >= brokenUntil) backupReadMode.set(false);
       return res;
     } catch (e) {
-      if (init?.signal?.aborted) throw e; // vom Aufrufer abgebrochen, kein Ausfall
+      if (init?.signal?.aborted) throw e; // aborted by the caller, not an outage
       return tryBackup(e);
     } finally {
       clearTimeout(timer);

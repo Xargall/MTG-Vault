@@ -10,8 +10,8 @@ import { AddStackResult, CollectionPort, DeckPort, GamesPort, NewCollectionRow, 
 const PAGE = 1000;
 
 /**
- * Läuft `query` mit wachsendem `.range()`, bis eine Seite kürzer als PAGE ist. `query` muss selbst ein stabiles
- * `.order('id')` setzen: ohne feste Reihenfolge kann ein Schreibzugriff zwischen zwei Seiten eine Zeile aus beiden Seiten fallen lassen.
+ * Runs `query` with a growing `.range()` until a page is shorter than PAGE. `query` must set a stable
+ * `.order('id')` itself: without a fixed order a write between two pages can make a row drop out of both pages.
  */
 async function allPages<T>(query: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const all: T[] = [];
@@ -26,7 +26,7 @@ async function allPages<T>(query: (from: number, to: number) => PromiseLike<{ da
 
 const userIdOf = (s: SupabaseService): string => {
   const id = s.session()?.user.id;
-  if (!id) throw new Error('Nicht eingeloggt.');
+  if (!id) throw new Error('Not signed in.');
   return id;
 };
 
@@ -87,7 +87,7 @@ export class SupabaseCollection extends CollectionPort {
   }
 
   async addStack(row: NewCollectionRow): Promise<AddStackResult> {
-    // `.is()` statt `.eq()` bei null: PostgREST-`.eq()` trifft nie eine NULL-Spalte.
+    // `.is()` instead of `.eq()` for null: PostgREST `.eq()` never matches a NULL column.
     let query = this.db
       .from('collection_cards')
       .select('id, quantity, oracle_id')
@@ -101,7 +101,7 @@ export class SupabaseCollection extends CollectionPort {
     if (selectError) throw selectError;
 
     if (existing) {
-      // oracle_id einer alten Zeile (vor dieser Spalte angelegt) wird beim nächsten Hinzufügen nachgetragen
+      // the oracle_id of an old row (created before this column) is back-filled on the next add
       const { error } = await this.db
         .from('collection_cards')
         .update({ quantity: existing.quantity + row.quantity, oracle_id: existing.oracle_id ?? row.oracle_id })
@@ -227,7 +227,7 @@ export class SupabaseWishlist extends WishlistPort {
   }
 
   async upsert({ quantity, ...row }: WishlistWrite) {
-    // Ohne quantity bleibt die Spalte beim Upsert unberührt (Priorität/Notizen-Update)
+    // Without quantity the column stays untouched on upsert (priority/notes update)
     const { error } = await this.db
       .from('wishlist')
       .upsert({ user_id: userIdOf(this.supabase), ...row, ...(quantity !== undefined ? { quantity } : {}) }, { onConflict: 'user_id,game_id,card_id' });

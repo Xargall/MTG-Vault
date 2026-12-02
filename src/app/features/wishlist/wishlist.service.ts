@@ -82,9 +82,9 @@ export class WishlistService {
     const gameId = this.gameService.currentGameId();
     if (!gameId) throw new Error('Kein aktives Spiel.');
 
-    // quantity weglassen = vorhandene Menge nicht anfassen (reines Priorität/Notizen-Update, siehe Wishlist.updatePriority/saveNotes)
+    // omit quantity = do not touch the existing quantity (pure priority/notes update, see Wishlist.updatePriority/saveNotes)
     await this.port.upsert({ game_id: gameId, card_id: cardId, priority, notes, ...(quantity !== undefined ? { quantity } : {}) });
-    // Der Upsert liefert keine Row-ID zurück -> per natürlichem Schlüssel abgleichen.
+    // The upsert returns no row ID -> reconcile via the natural key.
     this.backup.syncScope('wishlist', { game_id: gameId, card_id: cardId });
   }
 

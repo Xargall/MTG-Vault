@@ -362,7 +362,7 @@ export class DeckService {
     }
 
     await this.port.deleteDeck(deckId);
-    this.backup.syncIds('decks', [deckId]); // Django löscht die deck_cards per Cascade mit
+    this.backup.syncIds('decks', [deckId]); // Django deletes the deck_cards via cascade too
   }
 
   /** Manually frees a card from another deck's commitment (see deck-stats.ts's "assigned elsewhere" - the deck-detail dialog's "Freigeben" button) - the freed deck itself keeps the card in its list (still shows on its card grid), just no longer counts against its own completeness/availability elsewhere. `cardIds` covers every printing of the card that deck happens to list (see getAssignedElsewhereDecks), not just one. */

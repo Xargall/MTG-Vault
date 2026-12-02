@@ -6,7 +6,7 @@ import { backupReadMode, failoverFetch, translateRead } from './backup-failover'
 const sb = (path: string) => new URL(`https://x.supabase.co/rest/v1/${path}`);
 
 describe('translateRead', () => {
-  it('übersetzt eq/in/is/order/limit/offset in Django-Parameter', () => {
+  it('translates eq/in/is/order/limit/offset into Django parameters', () => {
     const t = translateRead(
       sb('collection_cards?select=*&game_id=eq.g1&card_id=in.(a,"b,c")&oracle_id=is.null&set_code=not.is.null&foil=eq.true&order=created_at.desc,id.asc&limit=50&offset=100'),
       null,
@@ -17,14 +17,14 @@ describe('translateRead', () => {
     );
   });
 
-  it('übersetzt imatch (Wortgrenze) und not.ilike-Präfix für die Karten-Mirrors', () => {
+  it('translates imatch (word boundary) and the not.ilike prefix for the card mirrors', () => {
     const q = (p: string) => translateRead(sb(`scryfall_cards?${p}`), null);
     expect(q('name=imatch.%5Cysol')!.query.get('name__iregex')).toBe('\\ysol');
     expect(q('type_line=not.ilike.Basic%20Land%25')!.query.get('type_line__not_istartswith')).toBe('Basic Land');
-    expect(q('type_line=not.ilike.%25Land')).toBeNull(); // nur Präfix-Negation ist abbildbar
+    expect(q('type_line=not.ilike.%25Land')).toBeNull(); // only prefix negation can be mapped
   });
 
-  it('bildet ilike-Muster ab und lehnt Unübersetzbares ab', () => {
+  it('maps ilike patterns and rejects what cannot be translated', () => {
     const q = (p: string) => translateRead(sb(`scryfall_cards?${p}`), null);
     expect(q('name=ilike.Light%25')!.query.get('name__istartswith')).toBe('Light');
     expect(q('name=ilike.%25bolt%25')!.query.get('name__icontains')).toBe('bolt');
@@ -33,10 +33,10 @@ describe('translateRead', () => {
     expect(q('name=ilike.a_b%25')).toBeNull();
     expect(q('id=gt.5')).toBeNull();
     expect(translateRead(sb('decks?select=*,deck_cards(*)'), null)).toBeNull();
-    expect(translateRead(sb('profiles?select=*'), null)).toBeNull(); // Tabelle nicht gespiegelt
+    expect(translateRead(sb('profiles?select=*'), null)).toBeNull(); // table not mirrored
   });
 
-  it('setzt PostgREST-Defaultlimit und liest single aus dem Accept-Header', () => {
+  it('sets the PostgREST default limit and reads single from the Accept header', () => {
     expect(translateRead(sb('decks?select=*'), null)!.query.get('limit')).toBe('1000');
     expect(translateRead(sb('games?select=*'), null)!.query.has('limit')).toBe(false);
     expect(translateRead(sb('decks?select=*'), 'application/vnd.pgrst.object+json')!.single).toBe(true);
@@ -68,14 +68,14 @@ describe('failoverFetch', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('reicht normale Antworten unverändert durch', async () => {
+  it('passes normal responses through unchanged', async () => {
     const res = await failoverFetch(real)('https://x.supabase.co/rest/v1/decks?select=*&game_id=eq.g', { headers: USER });
     expect(await res.json()).toEqual([{ id: 'sb' }]);
     expect(calls).toHaveLength(1);
     expect(backupReadMode()).toBe(false);
   });
 
-  it('liest bei Netzwerkfehler aus dem Backup, projiziert Spalten und meldet den Backup-Modus', async () => {
+  it('reads from the backup on a network error, projects columns and reports backup mode', async () => {
     supabaseDown = true;
     const f = failoverFetch(real);
     const res = await f('https://x.supabase.co/rest/v1/collection_cards?select=id,quantity&game_id=eq.g', { headers: USER });
@@ -84,7 +84,7 @@ describe('failoverFetch', () => {
     expect(backupReadMode()).toBe(true);
   });
 
-  it('weicht auch bei 5xx aus und beantwortet .single() mit einem Objekt', async () => {
+  it('also falls back on 5xx and answers .single() with an object', async () => {
     const f = failoverFetch(((i: RequestInfo | URL, init?: RequestInit) =>
       String(i).startsWith('http://backup.test') ? real(i, init) : Promise.resolve(new Response('x', { status: 503 }))) as typeof fetch);
     const res = await f('https://x.supabase.co/rest/v1/decks?select=*&id=eq.1', {
@@ -93,7 +93,7 @@ describe('failoverFetch', () => {
     expect(await res.json()).toEqual({ id: 'dj', quantity: 2, extra: 1 });
   });
 
-  it('wechselt bei hängendem Supabase nach dem Timeout und überspringt es danach (Breaker)', async () => {
+  it('switches after the timeout when Supabase hangs and skips it afterwards (breaker)', async () => {
     vi.useFakeTimers();
     supabaseDown = 'hang';
     const f = failoverFetch(real);
@@ -102,11 +102,11 @@ describe('failoverFetch', () => {
     expect((await p).ok).toBe(true);
     calls.length = 0;
     await f('https://x.supabase.co/rest/v1/decks?select=*', { headers: USER });
-    expect(calls).toHaveLength(1); // direkt Backup, kein erneutes Warten auf Supabase
+    expect(calls).toHaveLength(1); // straight to the backup, no renewed waiting for Supabase
     vi.useRealTimers();
   });
 
-  it('übersetzt RPCs (POST-Body bzw. GET-Parameter)', async () => {
+  it('translates RPCs (POST body or GET parameters)', async () => {
     supabaseDown = true;
     backup = () => new Response('[{"set_code":"A-1"}]');
     const f = failoverFetch(real);
@@ -116,7 +116,7 @@ describe('failoverFetch', () => {
     expect(calls).toContain('GET http://backup.test/api/rpc/match-yugioh-print-code/?code=LOB-EN0O5&limit=3');
   });
 
-  it('leitet Schreibzugriffe, Auth und Anon-Requests nie um', async () => {
+  it('never redirects writes, auth and anon requests', async () => {
     supabaseDown = true;
     const f = failoverFetch(real);
     await expect(f('https://x.supabase.co/rest/v1/wishlist', { method: 'POST', headers: USER, body: '{}' })).rejects.toThrow();
@@ -125,21 +125,21 @@ describe('failoverFetch', () => {
     expect(calls.some((c) => c.includes('backup.test'))).toBe(false);
   });
 
-  it('bleibt komplett aus ohne backupApiUrl', async () => {
+  it('stays completely off without backupApiUrl', async () => {
     (environment as { backupApiUrl?: string }).backupApiUrl = '';
     supabaseDown = true;
     await expect(failoverFetch(real)('https://x.supabase.co/rest/v1/decks?select=*', { headers: USER })).rejects.toThrow();
     expect(calls).toHaveLength(1);
   });
 
-  it('gibt bei Backup-Fehler den ursprünglichen Supabase-Fehler zurück', async () => {
+  it('returns the original Supabase error on a backup error', async () => {
     supabaseDown = true;
     backup = () => new Response('no', { status: 500 });
     await expect(failoverFetch(real)('https://x.supabase.co/rest/v1/decks?select=*', { headers: USER })).rejects.toThrow('Failed to fetch');
   });
 });
 
-describe('failoverFetch mit langen in-Listen', () => {
+describe('failoverFetch with long in lists', () => {
   it('teilt sehr lange IN-Listen in mehrere Backup-Requests', async () => {
     (environment as { backupApiUrl?: string }).backupApiUrl = 'http://backup.test';
     const urls: string[] = [];

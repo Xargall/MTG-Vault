@@ -49,7 +49,7 @@ describe('Django-Datenadapter', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('liest alle Seiten, bis eine kürzer als 1000 ist, nach id sortiert', async () => {
+  it('reads all pages until one is shorter than 1000, sorted by id', async () => {
     const { collection } = make();
     const page = (n: number) => ({ results: Array.from({ length: n }, (_, i) => ({ id: String(i) })) });
     respond = (c) => (c.query.get('offset') === '0' ? page(1000) : page(3));
@@ -61,7 +61,7 @@ describe('Django-Datenadapter', () => {
     expect(calls[0].query.get('ordering')).toBe('id');
   });
 
-  it('Mengen mit/ohne oracle_id nutzen isnull-Filter', async () => {
+  it('quantities with/without oracle_id use isnull filters', async () => {
     const { collection } = make();
     await collection.fetchQuantitiesWithoutOracle('g1');
     await collection.fetchQuantitiesWithOracle('g1');
@@ -69,7 +69,7 @@ describe('Django-Datenadapter', () => {
     expect(calls[1].query.get('oracle_id__isnull')).toBe('false');
   });
 
-  it('teilt lange __in-Listen in Teilanfragen (gunicorn-Zeilenlimit) und führt die Treffer zusammen', async () => {
+  it('splits long __in lists into partial requests (gunicorn line limit) and merges the hits', async () => {
     const { collection } = make();
     respond = () => ({ results: [{ id: 'x', card_id: 'c', quantity: 1, foil: false }] });
     const ids = Array.from({ length: 95 }, (_, i) => `card-${i}`);
@@ -79,7 +79,7 @@ describe('Django-Datenadapter', () => {
     expect(rows).toHaveLength(3);
   });
 
-  it('addStack nutzt den atomaren /add/-Endpunkt und bildet merged/previous_quantity ab', async () => {
+  it('addStack uses the atomic /add/ endpoint and maps merged/previous_quantity', async () => {
     const { collection } = make();
     const row = { game_id: 'g', card_id: 'c', quantity: 2, foil: false, condition: 'NM', finish: 'nonfoil', card_category: 'normal', language: 'de', oracle_id: null, set_code: null };
     respond = () => ({ row: { id: 'r1' }, merged: true, previous_quantity: 3 });
@@ -90,7 +90,7 @@ describe('Django-Datenadapter', () => {
     expect(await collection.addStack(row)).toEqual({ rowId: 'r2', merged: false });
   });
 
-  it('Löschen: einzeln, nach Karte und mehrere Zeilen (in Teilen) über where/', async () => {
+  it('delete: single, by card and several rows (in chunks) via where/', async () => {
     const { collection } = make();
     respond = () => null;
     await collection.deleteRow('r1');
@@ -102,7 +102,7 @@ describe('Django-Datenadapter', () => {
     expect(calls.slice(2).map((c) => [c.path, c.query.getAll('id__in').length])).toEqual([['/api/collection-cards/where/', 40], ['/api/collection-cards/where/', 10]]);
   });
 
-  it('Deck anlegen: PUT mit client-erzeugter id (idempotent), Karten per Bulk mit eigenen ids', async () => {
+  it('create deck: PUT with a client-generated id (idempotent), cards via bulk with their own ids', async () => {
     const { decks } = make();
     respond = () => ({});
     const id = await decks.createDeck({ game_id: 'g', name: 'D', format: null, is_precon: false, all_cards_owned: false });
@@ -114,7 +114,7 @@ describe('Django-Datenadapter', () => {
     expect(new Set(items.map((i) => i.id)).size).toBe(2);
   });
 
-  it('Decks neueste zuerst; Freigabe setzt is_assigned=false per Bulk auf die vollständigen Zeilen', async () => {
+  it('decks newest first; release sets is_assigned=false via bulk on the full rows', async () => {
     const { decks } = make();
     respond = (c) =>
       c.path === '/api/decks/'
@@ -125,7 +125,7 @@ describe('Django-Datenadapter', () => {
     expect(calls.at(-1)).toMatchObject({ method: 'POST', path: '/api/deck-cards/bulk/', body: [{ id: 'dc1', deck_id: 'd', card_id: 'c', quantity: 2, is_assigned: false }] });
   });
 
-  it('Wunschliste: addOne erhöht serverseitig (add_quantity), upsert lässt quantity weg wenn nicht gesetzt', async () => {
+  it('wishlist: addOne increases server-side (add_quantity), upsert omits quantity when not set', async () => {
     const { wishlist } = make();
     respond = () => ({});
     await wishlist.addOne({ game_id: 'g', card_id: 'c', priority: 2, notes: null });

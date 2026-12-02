@@ -6,7 +6,7 @@ import { SupabaseService } from './supabase.service';
 
 export type BackupTable = 'collection_cards' | 'decks' | 'deck_cards' | 'wishlist';
 
-/** Supabase-Tabelle -> Django-Ressource (siehe mtg-vault-backend, Feldnamen sind dort 1:1 wie PostgREST). */
+/** Supabase table -> Django resource (see mtg-vault-backend, field names there are 1:1 like PostgREST). */
 const RESOURCE: Record<BackupTable, string> = {
   collection_cards: 'collection-cards',
   decks: 'decks',
@@ -15,22 +15,22 @@ const RESOURCE: Record<BackupTable, string> = {
 };
 
 /**
- * Beide Job-Arten gleichen den *aktuellen* Supabase-Zustand ab, statt eine Payload nachzubauen: die Zeilen werden
- * frisch aus Supabase gelesen und unverändert an Django geschickt (gleiche IDs, Werte, created_at). Dadurch sind
- * Retries, doppelte Jobs und eine geänderte Reihenfolge harmlos.
- *  - ids:   genau diese Zeilen; in Supabase nicht mehr vorhanden -> in Django löschen.
- *  - scope: alle Zeilen, die auf die eq-Filter passen (z. B. {game_id, card_id} oder {deck_id}); Django-Zeilen
- *           im Scope, die es in Supabase nicht mehr gibt, werden gelöscht.
+ * Both job kinds reconcile the *current* Supabase state instead of rebuilding a payload: the rows are
+ * read fresh from Supabase and sent unchanged to Django (same IDs, values, created_at). That makes
+ * retries, duplicate jobs and a changed order harmless.
+ *  - ids:   exactly these rows; no longer present in Supabase -> delete in Django.
+ *  - scope: all rows matching the eq filters (e.g. {game_id, card_id} or {deck_id}); Django rows
+ *           in scope that no longer exist in Supabase are deleted.
  */
 export type SyncJob =
   | { kind: 'ids'; table: BackupTable; ids: string[]; userId: string }
   | { kind: 'scope'; table: BackupTable; filter: Record<string, string>; userId: string }
-  // Profil (user_metadata) und Avatar werden ebenfalls aus Supabase zurückgelesen, daher persistierbar.
+  // Profile (user_metadata) and avatar are also read back from Supabase, hence persistable.
   | { kind: 'profile'; userId: string }
   | { kind: 'avatar'; path: string; userId: string };
 
 const STORAGE_KEY = 'backupSync.queue.v1';
-const MAX_QUEUE = 2000; // shortcut: bei Überlauf fliegen die ältesten Jobs raus, den Rest holt der Reconcile-Lauf (Phase 5)
+const MAX_QUEUE = 2000; // shortcut: on overflow the oldest jobs are dropped, the reconcile run catches the rest (phase 5)
 const DEBOUNCE_MS = 300;
 const MAX_BACKOFF_MS = 5 * 60_000;
 const CHUNK = 200;
@@ -44,16 +44,16 @@ class HttpError extends Error {
   }
 }
 
-/** Netzwerkfehler, 5xx, 401 (Token wird gerade erneuert), 408 und 429 sind vorübergehend - alles andere würde nie klappen. */
+/** Network errors, 5xx, 401 (token is being refreshed), 408 and 429 are transient - everything else would never succeed. */
 function isRetryable(e: unknown): boolean {
   if (e instanceof HttpError) return e.status >= 500 || [401, 408, 429].includes(e.status);
   return true;
 }
 
 /**
- * Dual-Write ins Django-Backup. Supabase bleibt Source of Truth: Aufrufer rufen syncIds/syncScope *nach* einem
- * erfolgreichen Supabase-Write, fire-and-forget. Fehler hier dürfen die App nie beeinträchtigen. Aus, solange
- * `environment.backupApiUrl` leer ist; Gast-Accounts werden nicht gespiegelt.
+ * Dual-write into the Django backup. Supabase stays the source of truth: callers call syncIds/syncScope *after* a
+ * successful Supabase write, fire-and-forget. Errors here must never affect the app. Off while
+ * `environment.backupApiUrl` is empty; guest accounts are not mirrored.
  */
 @Injectable({ providedIn: 'root' })
 export class BackupSyncService {
@@ -67,7 +67,7 @@ export class BackupSyncService {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private failures = 0;
 
-  /** Jobs, die Django dauerhaft abgelehnt hat (4xx) - nur zur Anzeige/Diagnose. */
+  /** Jobs Django rejected permanently (4xx) - for display/diagnostics only. */
   readonly rejectedJobs = signal(0);
 
   constructor() {
@@ -84,7 +84,7 @@ export class BackupSyncService {
     if (ids.length === 0) return;
     const userId = this.currentUserId();
     if (!userId) return;
-    // In einen noch wartenden Job derselben Tabelle mergen (Zustandsabgleich, Reihenfolge innerhalb der Tabelle egal).
+    // Merge into a still waiting job of the same table (state reconciliation, order within the table does not matter).
     const existing = this.queue.find(
       (j) => j.kind === 'ids' && j.table === table && j.userId === userId,
     );
@@ -115,7 +115,7 @@ export class BackupSyncService {
     }
   }
 
-  /** `path` = Objektpfad im Supabase-Bucket `avatars` (z. B. `<uid>/avatar.jpg`). */
+  /** `path` = object path in the Supabase bucket `avatars` (e.g. `<uid>/avatar.jpg`). */
   syncAvatar(path: string): void {
     const userId = this.currentUserId();
     if (
@@ -127,9 +127,9 @@ export class BackupSyncService {
   }
 
   /**
-   * Secrets lassen sich aus Supabase nicht zurücklesen (Vault) und dürfen nicht im Klartext in der persistenten
-   * Queue landen. Deshalb: nur im Speicher, ein paar Versuche, dann aufgeben - das Backup hat den Key dann nicht,
-   * bis er erneut gespeichert wird (der Reconcile-Lauf kann Secrets mit lesendem Token nicht entschlüsseln).
+   * Secrets cannot be read back from Supabase (Vault) and must not end up in plaintext in the persistent
+   * queue. Hence: in memory only, a few attempts, then give up - the backup then does not have the key
+   * until it is saved again (the reconcile run cannot decrypt secrets with a read-only token).
    */
   pushSecret(name: string, value: string): void {
     if (!this.currentUserId()) return;
@@ -145,11 +145,11 @@ export class BackupSyncService {
           await new Promise((resolve) => setTimeout(resolve, 2000 * 2 ** attempt));
         }
       }
-      console.warn('[backup-sync] Secret nicht ins Backup gespiegelt:', name);
+      console.warn('[backup-sync] Secret not mirrored to the backup:', name);
     })();
   }
 
-  /** Arbeitet die Queue der Reihe nach ab; beim ersten vorübergehenden Fehler Abbruch + Backoff. */
+  /** Works through the queue in order; stops with backoff on the first transient error. */
   async flush(): Promise<void> {
     if (!this.enabled || this.flushing) return;
     this.flushing = true;
@@ -158,7 +158,7 @@ export class BackupSyncService {
         const job = this.queue[0];
         try {
           const session = (await this.supabase.client.auth.getSession()).data.session;
-          if (!session) throw new HttpError(401, 'keine Session'); // ausgeloggt: Job behalten, später erneut
+          if (!session) throw new HttpError(401, 'no session'); // signed out: keep the job, retry later
           if (session.user.id !== job.userId) {
             console.warn('[backup-sync] Job eines anderen Users verworfen', job.kind);
           } else {
@@ -166,7 +166,7 @@ export class BackupSyncService {
           }
         } catch (e) {
           if (isRetryable(e)) throw e;
-          // Permanent abgelehnt (z. B. 400/404/409): nicht endlos wiederholen; der Reconcile-Lauf (Phase 5) deckt es auf.
+          // Permanently rejected (e.g. 400/404/409): do not retry forever; the reconcile run (phase 5) will uncover it.
           console.warn('[backup-sync] Job verworfen', job, e);
           this.rejectedJobs.update((n) => n + 1);
         }
@@ -176,7 +176,7 @@ export class BackupSyncService {
       this.failures = 0;
     } catch (e) {
       this.failures++;
-      console.warn('[backup-sync] Django nicht erreichbar, neuer Versuch folgt', e);
+      console.warn('[backup-sync] Django unreachable, will retry', e);
       this.schedule(Math.min(1000 * 2 ** this.failures, MAX_BACKOFF_MS));
     } finally {
       this.flushing = false;
@@ -219,7 +219,7 @@ export class BackupSyncService {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.queue));
     } catch {
-      /* Speicher voll/gesperrt: Queue bleibt im Speicher, nur der Neustart-Schutz fehlt */
+      /* Storage full/blocked: the queue stays in memory, only the restart protection is missing */
     }
   }
 
@@ -242,14 +242,14 @@ export class BackupSyncService {
 
   private async runProfile(token: string): Promise<void> {
     const { data, error } = await this.supabase.client.auth.getUser();
-    if (error || !data.user) throw error ?? new Error('kein User');
+    if (error || !data.user) throw error ?? new Error('no user');
     await this.request('PATCH', '/me/', token, { user_metadata: data.user.user_metadata });
   }
 
   private async runAvatar(job: Extract<SyncJob, { kind: 'avatar' }>, token: string): Promise<void> {
     const { data, error } = await this.supabase.client.storage.from('avatars').download(job.path);
     if (error) {
-      if (/not.?found/i.test(error.message)) return; // inzwischen gelöscht: nichts zu spiegeln
+      if (/not.?found/i.test(error.message)) return; // deleted in the meantime: nothing to mirror
       throw error;
     }
     const form = new FormData();
@@ -286,7 +286,7 @@ export class BackupSyncService {
     }
   }
 
-  /** IDs, die Django im Scope bereits hat (Filter heißen dort genauso wie die Supabase-Spalten). */
+  /** IDs Django already has in scope (filters there are named exactly like the Supabase columns). */
   private async listBackup(
     job: Extract<SyncJob, { kind: 'scope' }>,
     token: string,
@@ -309,7 +309,7 @@ export class BackupSyncService {
     body?: unknown,
     okStatuses: number[] = [],
   ): Promise<unknown> {
-    // '/me/...' liegt im Backend außerhalb von /api/. FormData bekommt den Content-Type (inkl. Boundary) vom Browser.
+    // '/me/...' lives outside /api/ in the backend. FormData gets its Content-Type (incl. boundary) from the browser.
     const isForm = body instanceof FormData;
     const response = await fetch(
       path.startsWith('/') ? `${this.baseUrl}${path}` : `${this.baseUrl}/api/${path}`,

@@ -11,16 +11,16 @@ export interface InvokeResult<T> {
   error: Error | null;
 }
 
-/** Proxys (Edge Functions bzw. /api/proxy/*) und Nutzer-Secrets. Fehler kommen wie beim Supabase-SDK als `{data, error}`; HTTP-Fehler als FunctionsHttpError, damit `error.context.status`/`.json()` bei den Aufrufern gleich bleiben. */
+/** Proxies (edge functions or /api/proxy/*) and user secrets. Errors come as `{data, error}` like in the Supabase SDK; HTTP errors as FunctionsHttpError so `error.context.status`/`.json()` stay the same for callers. */
 export abstract class FunctionsPort {
   abstract invoke<T>(name: string, body: unknown, opts?: { timeout?: number }): Promise<InvokeResult<T>>;
   abstract hasSecret(name: string): Promise<boolean>;
   abstract saveSecret(name: string, value: string): Promise<void>;
-  /** Header für direkte fetch()-Aufrufe an den Scryfall-Proxy. */
+  /** Headers for direct fetch() calls to the Scryfall proxy. */
   abstract proxyHeaders(): Promise<Record<string, string>>;
 }
 
-/** Scryfall-Proxy (Edge Function bzw. Django) - die Basis wird einmal beim Laden aus der Umgebung bestimmt. */
+/** Scryfall proxy (edge function or Django) - the base is determined once at load time from the environment. */
 const scryfallRoot = isDjangoBackend() ? `${(environment.backupApiUrl ?? '').replace(/\/$/, '')}/api/proxy` : `${environment.supabaseUrl}/functions/v1/scryfall-proxy`;
 export const SCRYFALL_PROXY_BASE = isDjangoBackend() ? `${scryfallRoot}/scryfall` : scryfallRoot;
 export const SCRYFALL_BULK_PROXY_BASE = isDjangoBackend() ? `${scryfallRoot}/scryfall-bulk` : `${scryfallRoot}/bulk-file`;
@@ -49,7 +49,7 @@ export class SupabaseFunctions extends FunctionsPort {
   }
 }
 
-// Edge-Function-Name -> Django-Proxy-Pfad (Aufrufer behalten die Supabase-Namen)
+// Edge function name -> Django proxy path (callers keep the Supabase names)
 const PROXY: Record<string, string> = {
   'edhrec-proxy': 'edhrec',
   'commanderspellbook-proxy': 'commanderspellbook',

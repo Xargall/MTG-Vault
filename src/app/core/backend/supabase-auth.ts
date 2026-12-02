@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from '../services/supabase.service';
 import { AuthPort } from './auth.port';
 
-/** Bisheriges Verhalten (Supabase Auth/Storage), unverändert aus AuthService hierher verschoben. */
+/** Previous behavior (Supabase Auth/Storage), moved here unchanged from AuthService. */
 @Injectable({ providedIn: 'root' })
 export class SupabaseAuth extends AuthPort {
   private readonly supabase = inject(SupabaseService);
@@ -54,7 +54,7 @@ export class SupabaseAuth extends AuthPort {
     if (error) throw error;
   }
 
-  /** Lädt in den eigenen Ordner des öffentlichen `avatars`-Buckets (immer derselbe Pfad = Upsert, Cache-Busting per ?v=). */
+  /** Uploads into the user's own folder of the public `avatars` bucket (always the same path = upsert, cache busting via ?v=). */
   async uploadAvatar(file: File) {
     const uid = this.session()?.user.id;
     if (!uid) throw new Error('not_authenticated');

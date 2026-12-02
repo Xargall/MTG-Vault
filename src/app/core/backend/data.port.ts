@@ -4,9 +4,9 @@ import type { WishlistRow } from '../../features/wishlist/wishlist.service';
 import type { Game } from '../services/game.service';
 
 /**
- * Nutzerdaten-Zugriff, unabhängig vom Backend (Supabase/PostgREST oder eigenes Django, siehe environment.backend).
- * Die Ports sind nach Absicht benannt, nicht nach Tabellen: die Adapter entscheiden, wie sie das atomar und effizient lösen.
- * Der Nutzer ergibt sich immer aus der Sitzung - nie als Parameter.
+ * User data access, independent of the backend (Supabase/PostgREST or own Django, see environment.backend).
+ * The ports are named by intent, not by table: the adapters decide how to do it atomically and efficiently.
+ * The user always comes from the session - never as a parameter.
  */
 
 export interface NewCollectionRow {
@@ -26,13 +26,13 @@ export type AddStackResult = { rowId: string; merged: false } | { rowId: string;
 
 export abstract class CollectionPort {
   abstract fetchRows(gameId: string): Promise<CollectionCardRow[]>;
-  /** Mengen je card_id, nur Zeilen ohne oracle_id. */
+  /** Quantities per card_id, only rows without oracle_id. */
   abstract fetchQuantitiesWithoutOracle(gameId: string): Promise<Array<{ card_id: string; quantity: number }>>;
   abstract fetchQuantitiesWithOracle(gameId: string): Promise<Array<{ oracle_id: string; quantity: number }>>;
-  /** Alle Spiele zusammen (für die Spielauswahl). */
+  /** All games together (for the game picker). */
   abstract fetchQuantitiesAllGames(): Promise<Array<{ game_id: string; quantity: number }>>;
   abstract fetchRowsByCardIds(gameId: string, cardIds: string[]): Promise<Array<{ id: string; card_id: string; quantity: number; foil: boolean }>>;
-  /** Gleicher Stapel (Spiel, Karte, foil, finish, Sprache, set_code) wird erhöht, sonst neu angelegt - atomar. */
+  /** The same stack (game, card, foil, finish, language, set_code) is increased, otherwise created - atomically. */
   abstract addStack(row: NewCollectionRow): Promise<AddStackResult>;
   abstract updateRow(id: string, changes: { quantity?: number; foil?: boolean; language?: string }): Promise<void>;
   abstract deleteRow(id: string): Promise<void>;
@@ -55,10 +55,10 @@ export abstract class DeckPort {
   abstract fetchDecks(gameId: string): Promise<DeckRow[]>;
   abstract fetchDeckCards(deckIds: string[]): Promise<DeckCardRow[]>;
   abstract fetchDeckCardQuantities(deckId: string): Promise<Array<{ card_id: string; quantity: number }>>;
-  /** Legt das Deck an und gibt seine id zurück. */
+  /** Creates the deck and returns its id. */
   abstract createDeck(deck: NewDeck): Promise<string>;
   abstract insertDeckCards(deckId: string, cards: Array<{ card_id: string; quantity: number }>): Promise<void>;
-  /** Löscht das Deck samt seiner Karten. */
+  /** Deletes the deck together with its cards. */
   abstract deleteDeck(deckId: string): Promise<void>;
   abstract releaseAssignment(deckId: string, cardIds: string[]): Promise<void>;
 }
@@ -68,14 +68,14 @@ export interface WishlistWrite {
   card_id: string;
   priority: number;
   notes: string | null;
-  /** Weggelassen = vorhandene Menge unverändert lassen (bei neuem Eintrag 1). */
+  /** Omitted = leave the existing quantity unchanged (1 for a new entry). */
   quantity?: number;
 }
 
 export abstract class WishlistPort {
   abstract fetchRows(gameId: string): Promise<WishlistRow[]>;
   abstract fetchCardIds(gameId: string): Promise<string[]>;
-  /** Wie upsert, erhöht die vorhandene Menge aber um 1 (bei neuem Eintrag 1). */
+  /** Like upsert, but increases the existing quantity by 1 (1 for a new entry). */
   abstract addOne(row: Omit<WishlistWrite, 'quantity'>): Promise<void>;
   abstract upsert(row: WishlistWrite): Promise<void>;
   abstract remove(id: string): Promise<void>;

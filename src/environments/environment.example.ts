@@ -2,10 +2,10 @@ export const environment = {
   production: false,
   supabaseUrl: 'https://your-project.supabase.co',
   supabaseAnonKey: 'your-anon-key',
-  // Django-Backup (mtg-vault-backend); leer = Dual-Write aus.
-  // Welche Seite die Daten führt: 'supabase' (Standard) oder 'django' (Cutover, siehe mtg-vault-backend).
+  // Django backup (mtg-vault-backend); empty = dual-write off.
+  // Which side leads the data: 'supabase' (default) or 'django' (cutover, see mtg-vault-backend).
   backend: 'supabase' as 'supabase' | 'django',
-  // Nur backend 'django': OAuth-Client-ID (Web) für Google-Login per Google Identity Services.
+  // Only backend 'django': OAuth client ID (web) for Google sign-in via Google Identity Services.
   googleClientId: '',
   backupApiUrl: '',
 };

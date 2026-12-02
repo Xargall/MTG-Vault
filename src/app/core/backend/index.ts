@@ -8,15 +8,15 @@ import { DjangoCollection, DjangoDecks, DjangoGames, DjangoWishlist } from './dj
 import { SupabaseAuth } from './supabase-auth';
 import { SupabaseCollection, SupabaseDecks, SupabaseGames, SupabaseWishlist } from './supabase-data';
 
-/** Welche Seite die Daten führt: 'supabase' (bisher) oder 'django' (Cutover). Fehlt der Wert, bleibt es bei Supabase. */
+/** Which side leads the data: 'supabase' (so far) or 'django' (cutover). If the value is missing, it stays Supabase. */
 export const isDjangoBackend = (): boolean => (environment as { backend?: string }).backend === 'django';
 
-/** Die aktive Anmeldung - Aufrufer injizieren `ActiveAuth`, nie direkt einen der Adapter. */
+/** The active sign-in - callers inject `ActiveAuth`, never one of the adapters directly. */
 @Injectable({ providedIn: 'root', useFactory: () => (isDjangoBackend() ? inject(DjangoAuth) : inject(SupabaseAuth)) })
 export abstract class ActiveAuth extends AuthPort {}
 
 const pick = <T>(django: () => T, supabase: () => T): T => (isDjangoBackend() ? django() : supabase());
-// Die Adapter erben von den Ports, haben aber eigene private Felder - nach außen zählt nur der Port-Vertrag.
+// The adapters extend the ports but have their own private fields - only the port contract counts from the outside.
 
 @Injectable({ providedIn: 'root', useFactory: () => pick<CollectionPort>(() => inject(DjangoCollection), () => inject(SupabaseCollection)) })
 export abstract class ActiveCollection extends CollectionPort {}

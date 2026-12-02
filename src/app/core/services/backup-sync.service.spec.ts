@@ -7,7 +7,7 @@ import { SupabaseService } from './supabase.service';
 
 type Row = Record<string, unknown>;
 
-/** Minimaler Supabase-Ersatz: from().select().in()/eq()/order()/range() über In-Memory-Tabellen. */
+/** Minimal Supabase stand-in: from().select().in()/eq()/order()/range() over in-memory tables. */
 function fakeSupabase(
   tables: Record<string, Row[]>,
   user: Record<string, unknown> = { id: 'u1', is_anonymous: false },
@@ -100,7 +100,7 @@ describe('BackupSyncService', () => {
     vi.unstubAllGlobals();
   });
 
-  it('schickt Supabase-Zeilen unverändert und löscht in Supabase fehlende IDs (ids-Job)', async () => {
+  it('sends Supabase rows unchanged and deletes IDs missing in Supabase (ids job)', async () => {
     const row = {
       id: 'r1',
       user_id: 'u1',
@@ -118,7 +118,7 @@ describe('BackupSyncService', () => {
     ]);
   });
 
-  it('gleicht einen Scope ab: Zeilen hochladen, nur in Django vorhandene Reste löschen', async () => {
+  it('reconciles a scope: upload rows, delete leftovers that exist only in Django', async () => {
     const mine = { id: 'c1', deck_id: 'd1', card_id: 'a', quantity: 2 };
     const svc = setup({
       deck_cards: [mine, { id: 'c9', deck_id: 'd2', card_id: 'b', quantity: 1 }],
@@ -142,7 +142,7 @@ describe('BackupSyncService', () => {
     expect(calls[0].body).toEqual([mine]);
   });
 
-  it('führt gleichartige ids-Jobs zusammen', async () => {
+  it('merges ids jobs of the same kind', async () => {
     const svc = setup({ wishlist: [{ id: 'a' }, { id: 'b' }] });
     svc.syncIds('wishlist', ['a']);
     svc.syncIds('wishlist', ['b', 'a']);
@@ -151,7 +151,7 @@ describe('BackupSyncService', () => {
     expect(calls[0].body).toEqual([{ id: 'a' }, { id: 'b' }]);
   });
 
-  it('behält den Job bei vorübergehenden Fehlern und wiederholt später', async () => {
+  it('keeps the job on transient errors and retries later', async () => {
     const svc = setup({ decks: [{ id: 'r1' }] });
     respond = () => ({ status: 503 });
     svc.syncIds('decks', ['r1']);
@@ -163,7 +163,7 @@ describe('BackupSyncService', () => {
     expect(JSON.parse(localStorage.getItem('backupSync.queue.v1') ?? '[]')).toHaveLength(0);
   });
 
-  it('verwirft dauerhaft abgelehnte Jobs (4xx), statt endlos zu wiederholen', async () => {
+  it('drops permanently rejected jobs (4xx) instead of retrying forever', async () => {
     const svc = setup({ decks: [{ id: 'r1' }] });
     respond = () => ({ status: 400 });
     svc.syncIds('decks', ['r1']);
@@ -172,10 +172,10 @@ describe('BackupSyncService', () => {
     expect(JSON.parse(localStorage.getItem('backupSync.queue.v1') ?? '[]')).toHaveLength(0);
   });
 
-  it('spiegelt das Profil (user_metadata) frisch aus Supabase nach /me/', async () => {
+  it('mirrors the profile (user_metadata) fresh from Supabase to /me/', async () => {
     const svc = setup({});
     svc.syncProfile();
-    svc.syncProfile(); // doppelt eingereiht = ein Job
+    svc.syncProfile(); // queued twice = one job
     await svc.flush();
     expect(calls).toEqual([
       {
@@ -186,7 +186,7 @@ describe('BackupSyncService', () => {
     ]);
   });
 
-  it('lädt den Avatar aus dem Supabase-Bucket als Multipart nach /me/avatar/', async () => {
+  it('uploads the avatar from the Supabase bucket as multipart to /me/avatar/', async () => {
     const svc = setup({});
     svc.syncAvatar('u1/avatar.jpg');
     await svc.flush();
@@ -195,10 +195,10 @@ describe('BackupSyncService', () => {
     expect(calls[0].method).toBe('PUT');
     expect(sentBodies[0]).toBeInstanceOf(FormData);
     expect((sentBodies[0] as FormData).get('file')).toBeInstanceOf(Blob);
-    expect(sentHeaders[0]['Content-Type']).toBeUndefined(); // Boundary setzt der Browser
+    expect(sentHeaders[0]['Content-Type']).toBeUndefined(); // the browser sets the boundary
   });
 
-  it('ignoriert einen inzwischen gelöschten Avatar ohne Fehler', async () => {
+  it('ignores an avatar that has been deleted in the meantime without an error', async () => {
     const svc = setup({});
     svc.syncAvatar('u1/gone.jpg');
     await svc.flush();
@@ -206,7 +206,7 @@ describe('BackupSyncService', () => {
     expect(svc.rejectedJobs()).toBe(0);
   });
 
-  it('schickt Secrets nur im Speicher: nie in die persistente Queue, mit Retry bei 503', async () => {
+  it('sends secrets in memory only: never into the persistent queue, with retry on 503', async () => {
     const svc = setup({});
     let attempts = 0;
     respond = () => ({ status: ++attempts === 1 ? 503 : 204 });
@@ -221,7 +221,7 @@ describe('BackupSyncService', () => {
     expect(JSON.stringify(Object.entries(localStorage))).not.toContain('AIza-secret');
   });
 
-  it('spiegelt weder Gäste noch bei leerer backupApiUrl', async () => {
+  it('mirrors neither guests nor with an empty backupApiUrl', async () => {
     const guest = setup({ decks: [{ id: 'r1' }] }, { id: 'g', is_anonymous: true });
     guest.syncIds('decks', ['r1']);
     guest.pushSecret('gemini_api_key', 'x');
