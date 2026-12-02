@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 
+import { BackupSyncService } from './backup-sync.service';
 import { SupabaseService } from './supabase.service';
 
 const GEMINI_SECRET_NAME = 'gemini_api_key';
@@ -14,6 +15,7 @@ const GEMINI_SECRET_NAME = 'gemini_api_key';
 @Injectable({ providedIn: 'root' })
 export class UserSecretsService {
   private readonly supabase = inject(SupabaseService);
+  private readonly backup = inject(BackupSyncService);
 
   // null = not checked yet (or the check itself failed) - treated as "don't
   // know", not "no key", so callers can fail open rather than hiding a
@@ -37,6 +39,7 @@ export class UserSecretsService {
       p_secret_value: key,
     });
     if (error) throw error;
+    this.backup.pushSecret(GEMINI_SECRET_NAME, key);
     this.hasGeminiKey.set(true);
   }
 

@@ -27,7 +27,21 @@ function fakeSupabase(
   return {
     client: {
       from,
-      auth: { getSession: async () => ({ data: { session: { access_token: 'tok', user } } }) },
+      auth: {
+        getSession: async () => ({ data: { session: { access_token: 'tok', user } } }),
+        getUser: async () => ({
+          data: { user: { ...user, user_metadata: { display_name: 'Jo' } } },
+          error: null,
+        }),
+      },
+      storage: {
+        from: () => ({
+          download: async (path: string) =>
+            path.endsWith('gone.jpg')
+              ? { data: null, error: { message: 'Object not found' } }
+              : { data: new Blob(['jpegbytes'], { type: 'image/jpeg' }), error: null },
+        }),
+      },
     },
     session: () => ({ user }),
   };
@@ -51,6 +65,8 @@ interface Call {
 
 describe('BackupSyncService', () => {
   let calls: Call[];
+  let sentBodies: unknown[];
+  let sentHeaders: Record<string, string>[];
   let respond: (call: Call) => { status: number; json?: unknown };
 
   beforeEach(() => {
@@ -58,17 +74,22 @@ describe('BackupSyncService', () => {
     localStorage.clear();
     (environment as { backupApiUrl?: string }).backupApiUrl = 'http://backup.test';
     calls = [];
+    sentBodies = [];
+    sentHeaders = [];
     respond = (c) =>
       c.method === 'DELETE'
         ? { status: 204 }
         : { status: 200, json: c.method === 'GET' ? { results: [] } : [] };
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const isForm = init.body instanceof FormData;
       const call = {
         method: init.method ?? 'GET',
         url,
-        body: init.body ? JSON.parse(init.body as string) : undefined,
+        body: init.body && !isForm ? JSON.parse(init.body as string) : undefined,
       };
       calls.push(call);
+      sentBodies.push(init.body);
+      sentHeaders.push((init.headers ?? {}) as Record<string, string>);
       const { status, json } = respond(call);
       return { ok: status < 400, status, json: async () => json, text: async () => 'err' };
     });
@@ -151,9 +172,59 @@ describe('BackupSyncService', () => {
     expect(JSON.parse(localStorage.getItem('backupSync.queue.v1') ?? '[]')).toHaveLength(0);
   });
 
+  it('spiegelt das Profil (user_metadata) frisch aus Supabase nach /me/', async () => {
+    const svc = setup({});
+    svc.syncProfile();
+    svc.syncProfile(); // doppelt eingereiht = ein Job
+    await svc.flush();
+    expect(calls).toEqual([
+      {
+        method: 'PATCH',
+        url: 'http://backup.test/me/',
+        body: { user_metadata: { display_name: 'Jo' } },
+      },
+    ]);
+  });
+
+  it('lädt den Avatar aus dem Supabase-Bucket als Multipart nach /me/avatar/', async () => {
+    const svc = setup({});
+    svc.syncAvatar('u1/avatar.jpg');
+    await svc.flush();
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('http://backup.test/me/avatar/');
+    expect(calls[0].method).toBe('PUT');
+    expect(sentBodies[0]).toBeInstanceOf(FormData);
+    expect((sentBodies[0] as FormData).get('file')).toBeInstanceOf(Blob);
+    expect(sentHeaders[0]['Content-Type']).toBeUndefined(); // Boundary setzt der Browser
+  });
+
+  it('ignoriert einen inzwischen gelöschten Avatar ohne Fehler', async () => {
+    const svc = setup({});
+    svc.syncAvatar('u1/gone.jpg');
+    await svc.flush();
+    expect(calls).toHaveLength(0);
+    expect(svc.rejectedJobs()).toBe(0);
+  });
+
+  it('schickt Secrets nur im Speicher: nie in die persistente Queue, mit Retry bei 503', async () => {
+    const svc = setup({});
+    let attempts = 0;
+    respond = () => ({ status: ++attempts === 1 ? 503 : 204 });
+    svc.pushSecret('gemini_api_key', 'AIza-secret');
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(calls.map((c) => c.method + ' ' + c.url)).toEqual([
+      'PUT http://backup.test/me/secrets/gemini_api_key/',
+      'PUT http://backup.test/me/secrets/gemini_api_key/',
+    ]);
+    expect(calls[1].body).toEqual({ value: 'AIza-secret' });
+    expect(JSON.stringify(Object.entries(localStorage))).not.toContain('AIza-secret');
+  });
+
   it('spiegelt weder Gäste noch bei leerer backupApiUrl', async () => {
     const guest = setup({ decks: [{ id: 'r1' }] }, { id: 'g', is_anonymous: true });
     guest.syncIds('decks', ['r1']);
+    guest.pushSecret('gemini_api_key', 'x');
     (environment as { backupApiUrl?: string }).backupApiUrl = '';
     const off = setup({ decks: [{ id: 'r1' }] });
     off.syncIds('decks', ['r1']);

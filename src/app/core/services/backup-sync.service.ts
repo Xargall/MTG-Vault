@@ -23,7 +23,10 @@ const RESOURCE: Record<BackupTable, string> = {
  */
 export type SyncJob =
   | { kind: 'ids'; table: BackupTable; ids: string[]; userId: string }
-  | { kind: 'scope'; table: BackupTable; filter: Record<string, string>; userId: string };
+  | { kind: 'scope'; table: BackupTable; filter: Record<string, string>; userId: string }
+  // Profil (user_metadata) und Avatar werden ebenfalls aus Supabase zurückgelesen, daher persistierbar.
+  | { kind: 'profile'; userId: string }
+  | { kind: 'avatar'; path: string; userId: string };
 
 const STORAGE_KEY = 'backupSync.queue.v1';
 const MAX_QUEUE = 2000; // shortcut: bei Überlauf fliegen die ältesten Jobs raus, den Rest holt der Reconcile-Lauf (Phase 5)
@@ -104,6 +107,47 @@ export class BackupSyncService {
     }
   }
 
+  syncProfile(): void {
+    const userId = this.currentUserId();
+    if (userId && !this.queue.some((j) => j.kind === 'profile' && j.userId === userId)) {
+      this.enqueue({ kind: 'profile', userId });
+    }
+  }
+
+  /** `path` = Objektpfad im Supabase-Bucket `avatars` (z. B. `<uid>/avatar.jpg`). */
+  syncAvatar(path: string): void {
+    const userId = this.currentUserId();
+    if (
+      userId &&
+      !this.queue.some((j) => j.kind === 'avatar' && j.path === path && j.userId === userId)
+    ) {
+      this.enqueue({ kind: 'avatar', path, userId });
+    }
+  }
+
+  /**
+   * Secrets lassen sich aus Supabase nicht zurücklesen (Vault) und dürfen nicht im Klartext in der persistenten
+   * Queue landen. Deshalb: nur im Speicher, ein paar Versuche, dann aufgeben - das Backup hat den Key dann nicht,
+   * bis er erneut gespeichert wird (der Reconcile-Lauf kann Secrets mit lesendem Token nicht entschlüsseln).
+   */
+  pushSecret(name: string, value: string): void {
+    if (!this.currentUserId()) return;
+    void (async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const session = (await this.supabase.client.auth.getSession()).data.session;
+          if (!session) return;
+          await this.request('PUT', `/me/secrets/${name}/`, session.access_token, { value });
+          return;
+        } catch (e) {
+          if (!isRetryable(e)) break;
+          await new Promise((resolve) => setTimeout(resolve, 2000 * 2 ** attempt));
+        }
+      }
+      console.warn('[backup-sync] Secret nicht ins Backup gespiegelt:', name);
+    })();
+  }
+
   /** Arbeitet die Queue der Reihe nach ab; beim ersten vorübergehenden Fehler Abbruch + Backoff. */
   async flush(): Promise<void> {
     if (!this.enabled || this.flushing) return;
@@ -115,7 +159,7 @@ export class BackupSyncService {
           const session = (await this.supabase.client.auth.getSession()).data.session;
           if (!session) throw new HttpError(401, 'keine Session'); // ausgeloggt: Job behalten, später erneut
           if (session.user.id !== job.userId) {
-            console.warn('[backup-sync] Job eines anderen Users verworfen', job.table);
+            console.warn('[backup-sync] Job eines anderen Users verworfen', job.kind);
           } else {
             await this.run(job, session.access_token);
           }
@@ -179,6 +223,8 @@ export class BackupSyncService {
   }
 
   private async run(job: SyncJob, token: string): Promise<void> {
+    if (job.kind === 'profile') return this.runProfile(token);
+    if (job.kind === 'avatar') return this.runAvatar(job, token);
     const rows = job.kind === 'ids' ? await this.readByIds(job) : await this.readScope(job);
     const found = new Set(rows.map((r) => r['id'] as string));
     for (let i = 0; i < rows.length; i += 500) {
@@ -191,6 +237,23 @@ export class BackupSyncService {
     for (const id of stale) {
       await this.request('DELETE', `${RESOURCE[job.table]}/${id}/`, token, undefined, [404]);
     }
+  }
+
+  private async runProfile(token: string): Promise<void> {
+    const { data, error } = await this.supabase.client.auth.getUser();
+    if (error || !data.user) throw error ?? new Error('kein User');
+    await this.request('PATCH', '/me/', token, { user_metadata: data.user.user_metadata });
+  }
+
+  private async runAvatar(job: Extract<SyncJob, { kind: 'avatar' }>, token: string): Promise<void> {
+    const { data, error } = await this.supabase.client.storage.from('avatars').download(job.path);
+    if (error) {
+      if (/not.?found/i.test(error.message)) return; // inzwischen gelöscht: nichts zu spiegeln
+      throw error;
+    }
+    const form = new FormData();
+    form.append('file', data, job.path.split('/').pop());
+    await this.request('PUT', '/me/avatar/', token, form);
   }
 
   private async readByIds(
@@ -245,14 +308,19 @@ export class BackupSyncService {
     body?: unknown,
     okStatuses: number[] = [],
   ): Promise<unknown> {
-    const response = await fetch(`${this.baseUrl}/api/${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    // '/me/...' liegt im Backend außerhalb von /api/. FormData bekommt den Content-Type (inkl. Boundary) vom Browser.
+    const isForm = body instanceof FormData;
+    const response = await fetch(
+      path.startsWith('/') ? `${this.baseUrl}${path}` : `${this.baseUrl}/api/${path}`,
+      {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(body === undefined || isForm ? {} : { 'Content-Type': 'application/json' }),
+        },
+        body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    );
     if (!response.ok && !okStatuses.includes(response.status)) {
       throw new HttpError(
         response.status,

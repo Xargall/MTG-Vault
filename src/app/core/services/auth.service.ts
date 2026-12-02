@@ -1,6 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
+import { BackupSyncService } from './backup-sync.service';
 import { SupabaseService } from './supabase.service';
 import { DemoSeedService } from './demo-seed.service';
 
@@ -10,6 +11,7 @@ const GUEST_TTL_MS = 24 * 60 * 60 * 1000;
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly supabase = inject(SupabaseService);
+  private readonly backup = inject(BackupSyncService);
   private readonly demoSeed = inject(DemoSeedService);
   private readonly router = inject(Router);
 
@@ -199,7 +201,8 @@ export class AuthService {
   }
 
   async markGeminiOnboardingSeen() {
-    await this.supabase.client.auth.updateUser({ data: { gemini_onboarding_seen: true } });
+    const { error } = await this.supabase.client.auth.updateUser({ data: { gemini_onboarding_seen: true } });
+    if (!error) this.backup.syncProfile();
   }
 
   async updateDisplayName(name: string) {
@@ -207,6 +210,7 @@ export class AuthService {
     if (!trimmed) throw new Error('name_required');
     const { error } = await this.supabase.client.auth.updateUser({ data: { display_name: trimmed } });
     if (error) throw error;
+    this.backup.syncProfile();
   }
 
   /** Uploads to the user's own folder in the public `avatars` bucket (see supabase/sql/013_avatar_storage.sql - storage RLS only lets a user write under their own uid), then points user_metadata.avatar_url at its public URL. Always the same path (upsert) so a re-upload replaces rather than accumulates files; the cache-busting query param keeps the browser from keeping the old image around under that same URL. */
@@ -227,5 +231,7 @@ export class AuthService {
       data: { avatar_url: `${data.publicUrl}?v=${Date.now()}` },
     });
     if (error) throw error;
+    this.backup.syncAvatar(path);
+    this.backup.syncProfile();
   }
 }
