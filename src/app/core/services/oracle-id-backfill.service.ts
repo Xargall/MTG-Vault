@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { GameService } from './game.service';
 import { MtgApiService } from './mtg-api.service';
 import { BackupSyncService } from './backup-sync.service';
+import { ActiveAuth } from '../backend';
 import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
 
@@ -39,6 +40,7 @@ interface LegacyRow {
 @Injectable({ providedIn: 'root' })
 export class OracleIdBackfillService {
   private readonly supabase = inject(SupabaseService);
+  private readonly auth = inject(ActiveAuth);
   private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
   private readonly mtgApi = inject(MtgApiService);
@@ -52,12 +54,12 @@ export class OracleIdBackfillService {
     if (this.started) return;
     this.started = true;
 
-    await Promise.all([this.supabase.ready, this.gameService.ready]);
+    await Promise.all([this.auth.ready, this.gameService.ready]);
     // Nothing to backfill for a signed-out visitor (RLS would just return
     // nothing anyway) - and oracle_id is a Scryfall/MTG-only concept (see
     // card.model.ts), so this is scoped to the MTG game id specifically,
     // never Yu-Gi-Oh/Pokémon rows (which would never resolve one).
-    if (!this.supabase.session()) return;
+    if (!this.auth.session()) return;
 
     const mtgGameId = this.gameService.games().find((game) => game.slug === 'mtg')?.id;
     if (!mtgGameId) return;

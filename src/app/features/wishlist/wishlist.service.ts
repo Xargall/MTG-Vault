@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Card } from '../../core/models/card.model';
 import { GameService } from '../../core/services/game.service';
 import { BackupSyncService } from '../../core/services/backup-sync.service';
+import { ActiveAuth } from '../../core/backend';
 import { SupabaseService } from '../../core/services/supabase.service';
 
 export interface WishlistRow {
@@ -32,6 +33,7 @@ export interface UpsertWishlistInput {
 @Injectable({ providedIn: 'root' })
 export class WishlistService {
   private readonly supabase = inject(SupabaseService);
+  private readonly auth = inject(ActiveAuth);
   private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
 
@@ -78,7 +80,7 @@ export class WishlistService {
   /** Manual "add to wishlist" entry point (see AddWishlistDialog) - unlike upsertEntry, bumps quantity on top of whatever is already there instead of resetting it to 1, so adding the same card a second time is reflected as "2 wanted" rather than silently staying at 1. */
   async addEntry({ cardId, priority, notes }: Omit<UpsertWishlistInput, 'quantity'>): Promise<void> {
     await this.gameService.ready;
-    const userId = this.supabase.session()?.user.id;
+    const userId = this.auth.session()?.user.id;
     if (!userId) throw new Error('Nicht eingeloggt.');
     const gameId = this.gameService.currentGameId();
     if (!gameId) throw new Error('Kein aktives Spiel.');
@@ -97,7 +99,7 @@ export class WishlistService {
 
   async upsertEntry({ cardId, priority, notes, quantity }: UpsertWishlistInput): Promise<void> {
     await this.gameService.ready;
-    const userId = this.supabase.session()?.user.id;
+    const userId = this.auth.session()?.user.id;
     if (!userId) throw new Error('Nicht eingeloggt.');
     const gameId = this.gameService.currentGameId();
     if (!gameId) throw new Error('Kein aktives Spiel.');

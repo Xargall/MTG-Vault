@@ -4,6 +4,7 @@ import { Card } from '../../core/models/card.model';
 import { PreconDetail } from '../../core/models/precon.model';
 import { GameService } from '../../core/services/game.service';
 import { BackupSyncService } from '../../core/services/backup-sync.service';
+import { ActiveAuth } from '../../core/backend';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { AddCardInput, CollectionService } from '../collection/collection.service';
 import { buildAssignedElsewhereMaps, getOwnedQuantity } from './deck-stats';
@@ -63,6 +64,7 @@ const DECK_CARDS_PAGE_SIZE = 1000;
 @Injectable({ providedIn: 'root' })
 export class DeckService {
   private readonly supabase = inject(SupabaseService);
+  private readonly auth = inject(ActiveAuth);
   private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
   private readonly collectionService = inject(CollectionService);
@@ -129,7 +131,7 @@ export class DeckService {
     detail: PreconDetail,
   ): Promise<void> {
     await this.gameService.ready;
-    const userId = this.supabase.session()?.user.id;
+    const userId = this.auth.session()?.user.id;
     if (!userId) throw new Error('Nicht eingeloggt.');
     const gameId = this.gameService.currentGameId();
     if (!gameId) throw new Error('Kein aktives Spiel.');
@@ -193,7 +195,7 @@ export class DeckService {
     allCardsOwned = false,
   ): Promise<void> {
     await this.gameService.ready;
-    const userId = this.supabase.session()?.user.id;
+    const userId = this.auth.session()?.user.id;
     if (!userId) throw new Error('Nicht eingeloggt.');
     const gameId = this.gameService.currentGameId();
     if (!gameId) throw new Error('Kein aktives Spiel.');
@@ -242,7 +244,7 @@ export class DeckService {
     allCardsOwned = false,
   ): Promise<void> {
     await this.gameService.ready;
-    const userId = this.supabase.session()?.user.id;
+    const userId = this.auth.session()?.user.id;
     if (!userId) throw new Error('Nicht eingeloggt.');
     const gameId = this.gameService.currentGameId();
     if (!gameId) throw new Error('Kein aktives Spiel.');

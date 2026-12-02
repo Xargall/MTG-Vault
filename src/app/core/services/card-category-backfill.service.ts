@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { GameService } from './game.service';
 import { MtgBulkDataService } from './mtg-bulk-data.service';
 import { BackupSyncService } from './backup-sync.service';
+import { ActiveAuth } from '../backend';
 import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
 
@@ -40,6 +41,7 @@ interface LegacyRow {
 @Injectable({ providedIn: 'root' })
 export class CardCategoryBackfillService {
   private readonly supabase = inject(SupabaseService);
+  private readonly auth = inject(ActiveAuth);
   private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
   private readonly mtgBulkData = inject(MtgBulkDataService);
@@ -55,12 +57,12 @@ export class CardCategoryBackfillService {
 
     if (localStorage.getItem(DONE_STORAGE_KEY) === '1') return;
 
-    await Promise.all([this.supabase.ready, this.gameService.ready, this.mtgBulkData.ensureLoaded()]);
+    await Promise.all([this.auth.ready, this.gameService.ready, this.mtgBulkData.ensureLoaded()]);
     // Nothing to backfill for a signed-out visitor (RLS would just return
     // nothing anyway) - and card_category/type_line are MTG-only concepts
     // here (Yu-Gi-Oh/Pokémon cards are never tagged 'token' this way), so
     // this is scoped to the MTG game id specifically.
-    if (!this.supabase.session()) return;
+    if (!this.auth.session()) return;
     // Without a warm local cache every lookup below would just return
     // null - rather than burn through the whole backlog doing nothing,
     // wait for a session where the cache actually loaded (see

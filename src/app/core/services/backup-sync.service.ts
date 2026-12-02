@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 
 import { environment } from '../../../environments/environment';
+import { isDjangoBackend } from '../backend';
 import { SupabaseService } from './supabase.service';
 
 export type BackupTable = 'collection_cards' | 'decks' | 'deck_cards' | 'wishlist';
@@ -58,7 +59,7 @@ function isRetryable(e: unknown): boolean {
 export class BackupSyncService {
   private readonly supabase = inject(SupabaseService);
   private readonly baseUrl = (
-    (environment as { backupApiUrl?: string }).backupApiUrl ?? ''
+    isDjangoBackend() ? '' : ((environment as { backupApiUrl?: string }).backupApiUrl ?? '')
   ).replace(/\/$/, '');
 
   private queue: SyncJob[] = this.load();

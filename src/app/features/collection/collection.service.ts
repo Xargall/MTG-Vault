@@ -4,6 +4,7 @@ import { DEFAULT_CARD_LANGUAGE } from '../../core/constants/card-languages';
 import { Card } from '../../core/models/card.model';
 import { GameService } from '../../core/services/game.service';
 import { BackupSyncService } from '../../core/services/backup-sync.service';
+import { ActiveAuth } from '../../core/backend';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { YugiohApiService } from '../../core/services/yugioh-api.service';
 
@@ -88,6 +89,7 @@ const COLLECTION_PAGE_SIZE = 1000;
 @Injectable({ providedIn: 'root' })
 export class CollectionService {
   private readonly supabase = inject(SupabaseService);
+  private readonly auth = inject(ActiveAuth);
   private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
   // Injected directly (not through GameService.cardApi()'s generic
@@ -293,7 +295,7 @@ export class CollectionService {
     setCode = null,
   }: AddCardInput): Promise<AddCardResult> {
     await this.gameService.ready;
-    const userId = this.supabase.session()?.user.id;
+    const userId = this.auth.session()?.user.id;
     if (!userId) throw new Error('Nicht eingeloggt.');
     const gameId = this.gameService.currentGameId();
     if (!gameId) throw new Error('Kein aktives Spiel.');

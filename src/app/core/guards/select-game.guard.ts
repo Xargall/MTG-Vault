@@ -2,7 +2,6 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 
 import { AuthService } from '../services/auth.service';
-import { SupabaseService } from '../services/supabase.service';
 
 /**
  * Guards /select-game itself: same base auth checks as authGuard, but
@@ -12,10 +11,9 @@ import { SupabaseService } from '../services/supabase.service';
  */
 export const selectGameGuard: CanActivateFn = async (_route, state) => {
   const authService = inject(AuthService);
-  const supabase = inject(SupabaseService);
   const router = inject(Router);
 
-  await supabase.ready;
+  await authService.ready;
 
   if (!authService.isAuthenticated()) {
     return router.createUrlTree(['/login'], { queryParams: { redirectTo: state.url } });
