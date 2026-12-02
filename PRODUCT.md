@@ -6,59 +6,59 @@
 
 web
 
-Angular-PWA, installierbar und offline-fähig. Wird auf Handy und Desktop gleichwertig genutzt.
+Angular PWA, installable and offline-capable. Used equally on phone and desktop.
 
 ## Users
 
-Der Betreiber selbst und ein kleiner, persönlich eingeladener Kreis (Freunde, Spielgruppe). Registrierung nur per Einladungscode, Login via Google. Ein öffentliches Wachstum ist nicht geplant. Eine 24-Stunden-Gast-Demo mit vorbefüllten Daten dient zum Herzeigen.
+The operator and a small, personally invited circle (friends, play group). Registration only via invite code, sign-in via Google. Public growth is not planned. A 24-hour guest demo with pre-filled data exists for showing the app off.
 
-Die Nutzer sind Sammler und Spieler, die ihre Kartenbestände in mehreren TCGs kennen und pflegen wollen.
+The users are collectors and players who want to know and maintain their card holdings across several TCGs.
 
 ## Product Purpose
 
-Ein eigener, werbefreier TCG-Collector ohne Paywall und ohne Kartenlimit. Er hält die Sammlung aktuell und verbindet sie mit dem Deckbau. So weiß man jederzeit, was man besitzt, was einem Deck noch fehlt und was das kostet.
+A self-made, ad-free TCG collector with no paywall and no card limit. It keeps the collection current and ties it to deck building. That way you always know what you own, what a deck is still missing and what that costs.
 
-Erfolg heißt: Die Sammlung ist aktuell, und wer unterwegs Karten kaufen will, hat die Wunschliste mit aktuellen Preisen sofort parat.
+Success means: the collection is current, and anyone who wants to buy cards on the go has the wishlist with current prices at hand immediately.
 
 ## Positioning
 
-- **Kein Paywall, kein Limit:** keine Abo-Features, keine Werbung, keine Kartenobergrenze.
-- **Mehrere TCGs in einer App:** Magic und Yu-Gi-Oh! aktiv, Pokémon vorbereitet, One Piece geplant.
-- **Deck ↔ Sammlung:** Precons (MTGJSON) und Community-Decks (EDHREC) werden direkt gegen die eigene Sammlung abgeglichen. Fehlende Karten wandern auf die Wunschliste.
-- **Eigene Kontrolle:** Filter, Features und Datenmodell sind selbst gebaut und folgen dem eigenen Bedarf statt einer Produkt-Roadmap.
+- **No paywall, no limit:** no subscription features, no ads, no card cap.
+- **Several TCGs in one app:** Magic and Yu-Gi-Oh! active, Pokémon prepared, One Piece planned.
+- **Deck ↔ collection:** precons (MTGJSON) and community decks (EDHREC) are matched directly against the own collection. Missing cards go onto the wishlist.
+- **Own control:** filters, features and data model are self-built and follow the own needs rather than a product roadmap.
 
 ## Operating Context
 
-Zwei gleichwertige Nutzungssituationen:
+Two equally important situations of use:
 
-- **Zuhause (Handy oder Desktop):** Neue Karten erfassen und die Sammlung aktuell halten. Der Kamera-Scanner auf dem Handy arbeitet inkonsistent, deshalb läuft die Erfassung oft über Suche und manuelles Hinzufügen. Dazu kommen Decks bauen und abgleichen sowie die Wunschliste pflegen.
-- **Unterwegs (Handy):** Im Laden oder beim Spieleabend die Wunschliste aufrufen, sehen, was einem Deck fehlt und was es kostet, und Karten kaufen.
+- **At home (phone or desktop):** capture new cards and keep the collection current. The camera scanner on the phone works inconsistently, so capturing often goes through search and manual adding. On top of that: building and matching decks and maintaining the wishlist.
+- **On the go (phone):** in the shop or at game night, open the wishlist, see what a deck is missing and what it costs, and buy cards.
 
 ## Capabilities and Constraints
 
-- Bereiche: Dashboard, Collection, Decks (aktuell nur MTG), Wunschliste, Scanner, Profil, Einstellungen, Impressum.
-- Aktives Spiel wird global gewählt. Alle Daten werden pro Spiel getrennt (game_id).
-- Kartendaten, Bilder und Preise kommen on-demand von Scryfall bzw. YGOPRODeck. In Supabase liegen nur IDs, Mengen, Zustand und Foil. Preise werden nie gecacht.
-- Scanner: Gemini Vision liest die Zeile mit Set-Code und Sammlernummer. Der Gemini-Key wird pro Nutzer in den Einstellungen hinterlegt. Im Demo-Modus ist der Scanner gesperrt.
-- Zweisprachig: Deutsch und Englisch (ngx-translate).
-- Rechtlich: Ein deutsches Impressum (§ 5 TMG) muss ohne Login erreichbar sein.
-- Offen: KI-Deckvorschläge sind in CLAUDE.md über die Anthropic API vorgesehen. Ob und wann sie kommen, ist nicht entschieden.
+- Areas: dashboard, collection, decks (currently MTG only), wishlist, scanner, profile, settings, legal notice (Impressum).
+- The active game is chosen globally. All data is kept separate per game (game_id).
+- Card data, images and prices come on demand from Scryfall or YGOPRODeck. Supabase only holds IDs, quantities, condition and foil. Prices are never cached.
+- Scanner: Gemini Vision reads the line with set code and collector number. The Gemini key is stored per user in the settings. The scanner is locked in demo mode.
+- Bilingual: German and English (ngx-translate).
+- Legal: a German legal notice (§ 5 TMG) must be reachable without login.
+- Open: AI deck suggestions are planned in CLAUDE.md via the Anthropic API. Whether and when they come is not decided.
 
 ## Brand Commitments
 
-- Name: **TCG Vault** (Repo heißt historisch MTG-Vault).
-- Live unter tcg-vault.mathias-mayer.de.
+- Name: **TCG Vault** (the repo is historically called MTG-Vault).
+- Live at tcg-vault.mathias-mayer.de.
 
 ## Evidence on Hand
 
-- Echte Sammlungs-, Deck- und Wunschlistendaten der Nutzer in Supabase.
-- Demo-Seed (`DemoSeedService`) mit vorbefüllter Sammlung, Decks und Wunschliste für Gäste.
-- Keine Testimonials, Nutzerzahlen oder Pressestimmen. Solche Angaben dürfen nicht erfunden werden.
+- Real collection, deck and wishlist data of the users in Supabase.
+- Demo seed (`DemoSeedService`) with a pre-filled collection, decks and wishlist for guests.
+- No testimonials, user numbers or press quotes. Such claims must not be invented.
 
 ## Product Principles
 
-1. **Die Sammlung ist die Wahrheit.** Jede Ansicht (Decks, Wunschliste, Preise) beantwortet am Ende die Frage: Was habe ich, und was fehlt mir?
-2. **Unterwegs zählt Sekunden.** Wunschliste, Preise und fehlende Karten müssen auf dem Handy ohne Umwege erreichbar sein.
-3. **Erfassen darf nicht am Scanner hängen.** Manuelle Suche und Hinzufügen sind ein gleichwertiger Hauptweg, kein Fallback.
-4. **Jedes Spiel nach seinen eigenen Regeln.** Kategorien, Felder und Varianten folgen dem jeweiligen TCG (Farben gegen Attribute, Foil nur wo es existiert). Nichts wird über einen Kamm geschoren.
-5. **Keine künstlichen Grenzen.** Kein Feature wird zurückgehalten, um zu einem Upgrade zu drängen.
+1. **The collection is the truth.** Every view (decks, wishlist, prices) ultimately answers the question: what do I have, and what am I missing?
+2. **On the go, seconds count.** Wishlist, prices and missing cards must be reachable on the phone without detours.
+3. **Capturing must not depend on the scanner.** Manual search and adding are an equal main path, not a fallback.
+4. **Every game by its own rules.** Categories, fields and variants follow the respective TCG (colors vs. attributes, foil only where it exists). Nothing is lumped together.
+5. **No artificial limits.** No feature is withheld to push toward an upgrade.

@@ -1,6 +1,6 @@
 ---
 name: TCG Vault
-description: Ein goldgeprägtes Zauberbuch für die eigene Kartensammlung – eine Struktur, ein eigenes Gewand pro Spiel.
+description: A gold-embossed spell book for your own card collection – one structure, a garment of its own per game.
 colors:
   ink-night: "#17110b"
   leather-surface: "#241a12"
@@ -116,54 +116,54 @@ components:
 
 **Creative North Star: "The Gilded Grimoire"**
 
-TCG Vault ist ein in Leder gebundenes, goldgeprägtes Zauberbuch. Jedes Spiel ist ein eigenes Kapitel darin: Die Struktur des Buchs (Header-Plakette, Panels, Raster, Typografie) bleibt immer gleich. Jedes Spiel bekommt aber sein eigenes Gewand aus Farbe, Material und Textur. Magic ist gealtertes Leder mit Blattgold, Yu-Gi-Oh! die violette, gewebte Robe eines Magiers mit türkisem Beschlag, Pokémon dunkles Gewitterbraun mit elektrischem Gelb.
+TCG Vault is a leather-bound, gold-embossed spell book. Each game is a chapter of its own in it: the structure of the book (header plaque, panels, grids, typography) always stays the same. But each game gets its own garment of color, material and texture. Magic is aged leather with gold leaf, Yu-Gi-Oh! the violet, woven robe of a magician with turquoise fittings, Pokémon dark thunderstorm brown with electric yellow.
 
-Die Atmosphäre gehört dem Einband, nicht den Seiten. Header, Wortmarke, Seitenhintergrund und die Rahmen der Panels dürfen opulent sein: Prägung, Goldfolie, Siegelmuster, leises Glühen. In Listen, Formularen, Karten-Grids und Zahlen hat Lesbarkeit Vorrang. Dort ist der Kartenscan selbst das Juwel, und das Interface tritt zurück. Interaktive Elemente fühlen sich geprägt und handfest an, wie Metallbeschläge auf Leder: spürbare Kanten, sichtbare Tiefe, klares Feedback.
+The atmosphere belongs to the cover, not the pages. Header, wordmark, page background and the frames of the panels may be opulent: embossing, gold foil, seal pattern, a quiet glow. In lists, forms, card grids and numbers legibility takes priority. There the card scan itself is the jewel and the interface steps back. Interactive elements feel embossed and tangible, like metal fittings on leather: palpable edges, visible depth, clear feedback.
 
-Das System ist durchgehend dunkel. Es gibt kein helles Theme. Es zitiert die Stimmung der Spiele, kopiert aber nie deren offizielle Marken-Optik: keine nachgebauten Kartenrahmen, Logos oder Farbcodes von Wizards, Konami oder The Pokémon Company.
+The system is dark throughout. There is no light theme. It quotes the mood of the games but never copies their official brand look: no rebuilt card frames, logos or color codes of Wizards, Konami or The Pokémon Company.
 
 **Key Characteristics:**
-- Durchgehend dunkel, warm getönte Neutrals statt Grau
-- Zwei Serifen: Cinzel (gemeißelte Versalien) für Überschriften, EB Garamond für Text
-- Ein Akzent pro Spiel (Gold, Türkis, Gelb), sparsam auf aktive und interaktive Zustände
-- Materialtexturen auf Oberflächen (Holzmaserung, Gewebe, Blitze) über einer feinen Rauschschicht
-- Ornament konzentriert sich auf Header, Wortmarke und Hintergrund. Inhaltsflächen bleiben ruhig.
-- Kartenbilder sind die einzigen vollfarbigen Flächen
+- Dark throughout, warm-tinted neutrals instead of gray
+- Two serifs: Cinzel (chiselled capitals) for headings, EB Garamond for text
+- One accent per game (gold, turquoise, yellow), used sparingly on active and interactive states
+- Material textures on surfaces (wood grain, weave, lightning) over a fine noise layer
+- Ornament concentrates on header, wordmark and background. Content surfaces stay calm.
+- Card images are the only full-color surfaces
 
 ## Colors
 
-Eine warme, nachtdunkle Palette aus Tinte, Leder und Pergament mit einem einzigen metallischen Akzent. Die Werte im Frontmatter sind das MTG-Standard-Theme auf `:root`.
+A warm, night-dark palette of ink, leather and parchment with a single metallic accent. The values in the frontmatter are the MTG default theme on `:root`.
 
 ### Primary
-- **Gilt Gold** (`gilt-gold`): der Akzent. Aktive Navigation, Primär-Buttons, Fokusring, Links, Unterstreichungen. Selten eingesetzt, damit er wie Blattgold wirkt.
-- **Burnished Gold** (`burnished-gold`): Hover-Stufe des Akzents und Farbe der Überschriften h1–h3.
+- **Gilt Gold** (`gilt-gold`): the accent. Active navigation, primary buttons, focus ring, links, underlines. Used rarely so that it looks like gold leaf.
+- **Burnished Gold** (`burnished-gold`): hover stage of the accent and color of the headings h1–h3.
 
 ### Secondary
-- **Aged Bronze** (`aged-bronze`): Akzent für einzelne Datenreihen (Manakurve), Scrollbar-Thumb und unterer Stopp der Goldfolien-Wortmarke.
+- **Aged Bronze** (`aged-bronze`): accent for individual data series (mana curve), scrollbar thumb and lower stop of the gold-foil wordmark.
 
 ### Neutral
-- **Ink Night** (`ink-night`): Seitenhintergrund (unter dem schwachen Siegelmuster). Gleichzeitig der Hintergrund von Eingabefeldern und Badges und die Textfarbe auf Gold.
-- **Leather Surface** (`leather-surface`): Grundfarbe aller Panels, Karten und Dialoge, immer mit Materialtextur (siehe Elevation & Depth).
-- **Oxblood Alt** (`oxblood-alt`): zweite Oberflächenstufe für Hover-Flächen, Platzhalter und den Schimmer beim Laden.
-- **Dried-Blood Border** (`dried-blood-border`): rein dekorative Rahmen (Panels, Dialoge, Trenner). Liegt bewusst unter 3:1 Kontrast.
-- **Tooled-Bronze Border** (`tooled-bronze-border`): Rahmen interaktiver Elemente (Inputs, Selects, Filter-Chips). Erreicht 3.2:1 und erfüllt damit WCAG 1.4.11.
-- **Parchment Text** (`parchment-text`): Fließtext.
-- **Faded Parchment** (`faded-parchment`): sekundärer Text, Labels, inaktive Chips.
+- **Ink Night** (`ink-night`): page background (under the faint seal pattern). Also the background of input fields and badges and the text color on gold.
+- **Leather Surface** (`leather-surface`): base color of all panels, cards and dialogs, always with a material texture (see Elevation & Depth).
+- **Oxblood Alt** (`oxblood-alt`): second surface level for hover areas, placeholders and the shimmer while loading.
+- **Dried-Blood Border** (`dried-blood-border`): purely decorative frames (panels, dialogs, dividers). Deliberately below 3:1 contrast.
+- **Tooled-Bronze Border** (`tooled-bronze-border`): frames of interactive elements (inputs, selects, filter chips). Reaches 3.2:1 and thereby meets WCAG 1.4.11.
+- **Parchment Text** (`parchment-text`): body text.
+- **Faded Parchment** (`faded-parchment`): secondary text, labels, inactive chips.
 
 ### Semantic
-- **Ember Danger** (`ember-danger`): Fehlertext, destruktive Aktionen, „fehlt“-Status, Überschuss-Filter. Hell genug für AA (4.5:1) auf Hintergrund und Alt-Fläche.
-- **Verdigris Owned** (`verdigris-owned`, Token `--color-success` + `--color-on-success`; Textvariante `--color-success-text`): „vorhanden“, „gespeichert“, abgeschlossene Decks, Erfolgs-Toast. Pro Spiel überschrieben.
-- **Warning** (`--color-warning` + `--color-on-warning`): „teilweise vorhanden“, Warn-Toast, Tageslimits.
-- **On Accent** (`--color-on-accent`): Text und Icons auf Akzent- und Danger-Flächen.
-- **Abgeleitet** (auf `body` deklariert, damit sie dem Spiel folgen): `--glow-accent` / `--glow-accent-strong` (Glühen aus dem Akzent per `color-mix`) und `--scrim` / `--scrim-strong` (Abdunklung für Text über Kartenkunst).
+- **Ember Danger** (`ember-danger`): error text, destructive actions, "missing" status, surplus filter. Bright enough for AA (4.5:1) on background and alt surface.
+- **Verdigris Owned** (`verdigris-owned`, token `--color-success` + `--color-on-success`; text variant `--color-success-text`): "owned", "saved", completed decks, success toast. Overridden per game.
+- **Warning** (`--color-warning` + `--color-on-warning`): "partially owned", warning toast, daily limits.
+- **On Accent** (`--color-on-accent`): text and icons on accent and danger surfaces.
+- **Derived** (declared on `body` so they follow the game): `--glow-accent` / `--glow-accent-strong` (glow from the accent via `color-mix`) and `--scrim` / `--scrim-strong` (darkening for text over card art).
 
 ### Chart Palette
-Sieben entsättigte Edelstein- und Metalltöne für kategoriale Daten (MTG-Farben, Yu-Gi-Oh!-Attribute): Steel-Blue, Ember-Rust, Bronze-Green, Aged-Gold, Weathered-Moss, Faded-Amethyst, Dried-Blood. Ihre Abstände in Farbton und Helligkeit halten die Kategorien auch bei Farbfehlsichtigkeit unterscheidbar. Pokémon erweitert die Palette um fünf Slots: `--chart-8` bis `--chart-12` (Charcoal-Plum, Cool Slate, Dusty Rose, Deep Indigo, Muted Teal).
+Seven desaturated gem and metal tones for categorical data (MTG colors, Yu-Gi-Oh! attributes): Steel-Blue, Ember-Rust, Bronze-Green, Aged-Gold, Weathered-Moss, Faded-Amethyst, Dried-Blood. Their spacing in hue and lightness keeps the categories distinguishable even with color vision deficiency. Pokémon extends the palette by five slots: `--chart-8` to `--chart-12` (Charcoal-Plum, Cool Slate, Dusty Rose, Deep Indigo, Muted Teal).
 
 ### Game Themes
-Jedes Spiel überschreibt dieselben Tokens über `html[data-game='…']` (war `body[data-game='…']` bis 2026-11-03 - auf `<html>` verschoben, weil ein Custom Property, das außerhalb von `body`s eigenem Teilbaum aufgelöst wird, etwa die Scrollbar-Farbe des Browser-Viewports selbst, eine Übersteuerung auf `body` nie sehen konnte und stattdessen dauerhaft am `:root`-Standard/MTG-Gold hängen blieb - live gemeldet). MTG ist der `:root`-Standard.
+Each game overrides the same tokens via `html[data-game='…']` (was `body[data-game='…']` until 2026-11-03 - moved to `<html>` because a custom property resolved outside `body`'s own subtree, such as the scrollbar color of the browser viewport itself, could never see an override on `body` and instead stayed stuck on the `:root` default/MTG gold - reported live). MTG is the `:root` default.
 
-| Token | Yu-Gi-Oh! („Dark Magician“) | Pokémon („Pikachu“) |
+| Token | Yu-Gi-Oh! ("Dark Magician") | Pokémon ("Pikachu") |
 |---|---|---|
 | `--color-bg` | `#140b1f` | `#170f05` |
 | `--color-surface-solid` | `#241640` | `#2a1f0c` |
@@ -176,149 +176,149 @@ Jedes Spiel überschreibt dieselben Tokens über `html[data-game='…']` (war `b
 | `--color-accent-hover` | `#5fd9cd` | `#ffe873` |
 | `--color-danger` | `#e0687a` | `#e0483f` |
 | `--color-bronze` | `#b08d3e` | `#a67c27` |
-| Textur | gekreuztes Diagonalgewebe | verstreute Blitz-Umrisse |
+| Texture | crossed diagonal weave | scattered lightning outlines |
 
-Dazu kommen pro Spiel die Header-Verläufe (`--header-grad-top/bottom`, `--header-highlight`), der Footer-Verlauf, der hellste Stopp der Wortmarke (`--title-grad-start`), die Statusfarben (`--color-success*`, `--color-warning*`, `--color-on-accent`) und der Edelstein im Logo-Siegel (`--color-gem`). Die Browser-`theme-color` folgt `--color-bg` des aktiven Spiels.
+In addition, per game: the header gradients (`--header-grad-top/bottom`, `--header-highlight`), the footer gradient, the lightest stop of the wordmark (`--title-grad-start`), the status colors (`--color-success*`, `--color-warning*`, `--color-on-accent`) and the gem in the logo seal (`--color-gem`). The browser `theme-color` follows `--color-bg` of the active game.
 
-**The One Skin Per Chapter Rule.** Jedes Spiel bekommt ein vollständiges eigenes Theme über **dieselben** Tokens. Kein Spiel erfindet eigene Token-Namen oder hart codierte Farben in Komponenten. Ein neues Spiel (One Piece) ist erst fertig, wenn es Hintergrund, Oberflächen, Rahmen, Text, Akzent, Danger, Bronze, Header-Verläufe, Textur und eine eingefärbte Variante des Siegelmusters hat.
+**The One Skin Per Chapter Rule.** Each game gets a complete theme of its own via the **same** tokens. No game invents its own token names or hard-coded colors in components. A new game (One Piece) is only done once it has background, surfaces, borders, text, accent, danger, bronze, header gradients, texture and a tinted variant of the seal pattern.
 
-**The Gilt Leaf Rule.** Der Akzent erscheint nur auf dem, was aktiv, interaktiv oder ausgewählt ist, und auf Überschriften. Er wird nie als Füllfarbe für große Flächen benutzt.
+**The Gilt Leaf Rule.** The accent appears only on what is active, interactive or selected, and on headings. It is never used as a fill color for large areas.
 
-**The Borrowed Mood, Not Borrowed Brand Rule.** Themes zitieren die Stimmung eines Spiels über Material und Farbton. Offizielle Rahmen, Logos, Symbolschriften und exakte Markenfarben werden nicht nachgebaut.
+**The Borrowed Mood, Not Borrowed Brand Rule.** Themes quote the mood of a game through material and hue. Official frames, logos, symbol fonts and exact brand colors are not rebuilt.
 
 ## Typography
 
-**Display Font:** Cinzel (mit serif als Fallback)
-**Body Font:** EB Garamond (mit serif als Fallback)
+**Display Font:** Cinzel (with serif as fallback)
+**Body Font:** EB Garamond (with serif as fallback)
 
-**Character:** Cinzel ist in Stein gemeißelte römische Versalschrift und trägt Titel, Kartennamen und Wortmarke. EB Garamond ist eine klassische Buchschrift, ruhig und gut lesbar, mit Kursiven für Flavor. Zusammen ergeben sie Titelei und Satzspiegel eines alten Buchs.
+**Character:** Cinzel is Roman capital lettering chiselled in stone and carries titles, card names and the wordmark. EB Garamond is a classic book face, calm and very readable, with italics for flavor. Together they make up the title pages and type area of an old book.
 
 ### Hierarchy
-- **Display** (700, 2.75rem, Tracking 1.5px): nur die Wortmarke „TCG Vault“ im Header. Sie ist als Goldfolie gesetzt: ein Metallverlauf, der auf den Text beschnitten ist, plus ein dunkler Schatten.
-- **Headline** (700, 1.1rem, Tracking 0.5px): Dialog-Titel. In Burnished Gold.
-- **Title** (700, 1rem): Panel-Überschriften im Dashboard, zentriert, mit fester Mindesthöhe (2.5rem), damit der Wechsel zwischen DE und EN nichts verschiebt.
-- **Body** (400, 1rem): Fließtext und Werte in Eingabefeldern. Eingabefelder bleiben bei 1rem, damit iOS beim Fokus nicht zoomt.
-- **Label** (400, 0.85rem): Formular-Labels, Zurück-Links, sekundäre Aktionen. Die häufigste Größe der App.
-- **Caption** (600, 0.75rem): Badges, Spielauswahl, Metadaten. **0.75rem ist die harte Untergrenze** für jeden Text in der App — nach Lese-Feedback (2026-11-03) auf vorher vereinzelt 0.6–0.7rem kleine Badges/Chart-Beschriftungen angehoben. Keine Ausnahme mehr darunter.
-- **Card Name** (Cinzel 600, 0.85rem, Tracking 0.02em): Name unter jedem Kartenbild, bis zu zwei Zeilen (danach Ellipse) bei immer fester Zwei-Zeilen-Höhe, damit Rasterreihen ausgerichtet bleiben - einzeilig waren zwei Drittel aller Namen abgeschnitten (Review 2026-11-13). War 400/0.8rem ohne Tracking - Cinzels gemeißelte, eng stehende Formen waren bei Normalgewicht und dieser Größe auf der meistwiederholten Textzeile der ganzen App (jede Karte, jedes Grid) schlecht lesbar (Nutzer-Feedback 2026-11-03). Bleibt Cinzel (Identität), aber kräftiger und mit mehr Luft.
+- **Display** (700, 2.75rem, tracking 1.5px): only the wordmark "TCG Vault" in the header. It is set as gold foil: a metal gradient clipped to the text, plus a dark shadow.
+- **Headline** (700, 1.1rem, tracking 0.5px): dialog titles. In Burnished Gold.
+- **Title** (700, 1rem): panel headings in the dashboard, centered, with a fixed minimum height (2.5rem) so that switching between DE and EN shifts nothing.
+- **Body** (400, 1rem): body text and values in input fields. Input fields stay at 1rem so iOS does not zoom on focus.
+- **Label** (400, 0.85rem): form labels, back links, secondary actions. The most frequent size in the app.
+- **Caption** (600, 0.75rem): badges, game picker, metadata. **0.75rem is the hard lower limit** for any text in the app — raised after reading feedback (2026-11-03) from badges/chart labels that had been occasionally as small as 0.6–0.7rem. No exception below that anymore.
+- **Card Name** (Cinzel 600, 0.85rem, tracking 0.02em): name under every card image, up to two lines (then ellipsis) with an always fixed two-line height so grid rows stay aligned - on one line two thirds of all names were cut off (review 2026-11-13). Was 400/0.8rem without tracking - Cinzel's chiselled, tightly set forms were hard to read at normal weight and this size on the most repeated line of text in the whole app (every card, every grid) (user feedback 2026-11-03). Stays Cinzel (identity), but heavier and with more air.
 
-**The Breathing Line Rule.** `body` trägt app-weit `line-height: 1.5`, Überschriften (`h1`–`h3`) `1.25` - beides global in styles.scss, nicht pro Komponente wiederholt. War bis 2026-11-03 app-weit gar nicht gesetzt (nur 8 Komponenten hatten eine eigene, enge Zeilenhöhe für einzelne Badges/Labels - die bleiben als bewusste Ausnahme bestehen). Alles andere fiel auf die „normal“-Metrik der jeweiligen Schrift zurück, die bei EB Garamond spürbar enger ist als angenehmes Lesen - genau das Element, das reine Kontrast-/Schriftgrößen-Prüfung (auch automatisierte wie axe-core) nicht erfasst, aber im Lese-Feedback als „der Rest liest sich eng“ auffiel (2026-11-03, u. a. Hilfe/Lexikon).
+**The Breathing Line Rule.** `body` carries `line-height: 1.5` app-wide, headings (`h1`–`h3`) `1.25` - both globally in styles.scss, not repeated per component. Until 2026-11-03 it was not set app-wide at all (only 8 components had their own tight line height for individual badges/labels - those remain as a deliberate exception). Everything else fell back to the "normal" metric of the respective font, which for EB Garamond is noticeably tighter than comfortable reading - exactly the thing that pure contrast/font-size checks (including automated ones like axe-core) do not catch but that stood out in reading feedback as "the rest reads tight" (2026-11-03, among others help/glossary).
 
-**The Chiselled Caps Rule.** Cinzel nur für Namen und Titel: Überschriften, Kartennamen, Wortmarke. Niemals für Fließtext, Labels oder Zahlenkolonnen.
+**The Chiselled Caps Rule.** Cinzel only for names and titles: headings, card names, wordmark. Never for body text, labels or columns of numbers.
 
-**The Stable Line Rule.** Elemente, deren Text zwischen DE und EN die Länge ändert (Navigation, Panel-Titel, Spielauswahl), bekommen Mindestbreiten oder -höhen. Ein Sprachwechsel darf das Layout nicht verschieben.
+**The Stable Line Rule.** Elements whose text changes length between DE and EN (navigation, panel titles, game picker) get minimum widths or heights. A language switch must not shift the layout.
 
 ## Layout
 
-Eine einspaltige, zentrierte App unter einer vollbreiten Header-Plakette. Die Inhaltsbreite richtet sich nach der Ansicht: Dashboard, Collection und Decks bis 1100px (dieselbe Kante, damit die Seitenüberschrift beim Tab-Wechsel nicht springt), Wunschliste und Hilfe als schmale Lesespalte bis 720px, Formular-Spalten bis 520px, Dialoge bis 720px und 85dvh hoch. Abstände folgen einer Dreierskala aus `sm` (0.5rem), `md` (1rem) und `lg` (1.5rem). Kleine Einzelabstände (4px, 6px) kommen nur innerhalb von Komponenten vor.
+A single-column, centered app under a full-width header plaque. The content width depends on the view: dashboard, collection and decks up to 1100px (the same edge so the page heading does not jump when switching tabs), wishlist and help as a narrow reading column up to 720px, form columns up to 520px, dialogs up to 720px and 85dvh tall. Spacing follows a three-step scale of `sm` (0.5rem), `md` (1rem) and `lg` (1.5rem). Small individual spacings (4px, 6px) occur only inside components.
 
-Kartenraster sind `auto-fill`-Grids mit Mindestbreiten um 130px und Abstand `md`. Sie brechen dadurch ohne eigene Breakpoints um. Kartenbilder haben immer das Seitenverhältnis 5:7.
+Card grids are `auto-fill` grids with minimum widths around 130px and gap `md`. They therefore wrap without breakpoints of their own. Card images always have the aspect ratio 5:7.
 
-Zwei Breakpoints:
-- **≤ 1024px (Handy und Tablet):** Die Hauptnavigation sitzt unten als Buchrücken (siehe Components), der Sprachumschalter verlässt den Header (er bleibt in den Einstellungen). Scrollt die Plakette aus dem Bild, gleitet oben eine schmale Plakette mit Wortmarke, Spielauswahl (als Dropdown, nicht nur Anzeige) und aktivem Spiel ein. `--tabbar-offset` hält Seitenende und Toasts frei. War früher ≤640px (nur Handy) - Tablets bekommen dieselbe daumenfreundliche Chrome wie Handys statt der Desktop-Kopfnavigation, da auch dort meist keine Maus im Spiel ist (Feedback, 2026-11-03). Der Buchrücken hat fünf Fächer, Scannen in der Mitte (für Gäste mit Schloss); der Scan-Knopf der Sammlung entfällt in diesem Bereich.
-- **≤ 640px (Handy):** Die Plakette selbst ist einzeilig (~56px: Siegel, kleine Wortmarke, Spielauswahl, Hilfe, Konto) und bleibt oben angeheftet - die eingleitende schmale Plakette braucht es hier nicht mehr.
-- **≤ 480px:** Dialoge docken als Bottom Sheet unten an, nebeneinander stehende Detail-Layouts (Kartenbild + Formular) stapeln sich.
+Two breakpoints:
+- **≤ 1024px (phone and tablet):** the main navigation sits at the bottom as a book spine (see Components), the language switcher leaves the header (it stays in the settings). When the plaque scrolls out of view, a slim plaque with wordmark, game picker (as a dropdown, not just a display) and the active game slides in at the top. `--tabbar-offset` keeps the page end and toasts clear. Used to be ≤640px (phone only) - tablets get the same thumb-friendly chrome as phones instead of the desktop head navigation, since there too there is usually no mouse involved (feedback, 2026-11-03). The book spine has five compartments, scanning in the middle (with a lock for guests); the collection's scan button is dropped in this range.
+- **≤ 640px (phone):** the plaque itself is single-line (~56px: seal, small wordmark, game picker, help, account) and stays pinned at the top - the slide-in slim plaque is no longer needed here.
+- **≤ 480px:** dialogs dock as a bottom sheet at the bottom, side-by-side detail layouts (card image + form) stack.
 
-Alles, was man antippt, hat mindestens `--tap-min` (44px) Trefferfläche auf Touch-Geräten (`pointer: coarse`). Safe Areas (`env(safe-area-inset-*)`) sind an Header, Leisten, Sheets und Scanner berücksichtigt.
+Everything you tap has at least `--tap-min` (44px) hit area on touch devices (`pointer: coarse`). Safe areas (`env(safe-area-inset-*)`) are respected at header, bars, sheets and scanner.
 
 ## Elevation & Depth
 
-Ein hybrides System. Tiefe entsteht vor allem durch **Material**: Jede Oberfläche (`--color-surface`) trägt eine Textur aus dem Spiel-Theme über einer entsättigten Rauschschicht. Panels heben sich dadurch durch ihre Haptik vom Hintergrund ab, nicht durch Schatten. Echte Schatten sind selten und haben eine feste Rolle.
+A hybrid system. Depth arises mainly from **material**: every surface (`--color-surface`) carries a texture from the game theme over a desaturated noise layer. Panels thereby stand out from the background through their feel, not through shadows. Real shadows are rare and have a fixed role.
 
 ### Shadow Vocabulary
-- **Gilt Glow** (`box-shadow: 0 0 14px var(--glow-accent)`): permanentes, leises Glühen im Akzent des Spiels um Premium-Panels (Schatzkammer, Dashboard-Panels, Summe der Wunschliste).
-- **Mounted Plaque** (`inset 0 1px 0 rgba(255,255,255,0.08), 0 3px 0 var(--color-bg), 0 4px 0 var(--color-accent), 0 10px 24px rgba(0,0,0,0.55)`): nur der Header. Ein doppelter Goldschnitt wie bei einem Buch plus ein echter Schlagschatten, damit der Header als montierte Plakette über der Seite sitzt.
-- **Carved Slot** (`box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45)`): eingelassene Controls, zum Beispiel die Spielauswahl, wie ein ins Leder geschnittener Schlitz.
-- **Struck Highlight** (`box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4)`): Glanzkante auf gold gefüllten aktiven Segmenten, etwa dem aktiven Sprach-Toggle.
-- **Lifted Overlay** (`box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3)`): schwebende Menüs und Popover.
+- **Gilt Glow** (`box-shadow: 0 0 14px var(--glow-accent)`): permanent, quiet glow in the game's accent around premium panels (treasury, dashboard panels, wishlist total).
+- **Mounted Plaque** (`inset 0 1px 0 rgba(255,255,255,0.08), 0 3px 0 var(--color-bg), 0 4px 0 var(--color-accent), 0 10px 24px rgba(0,0,0,0.55)`): the header only. A double gilt edge like on a book plus a real drop shadow so the header sits like a mounted plaque above the page.
+- **Carved Slot** (`box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45)`): recessed controls, for example the game picker, like a slot cut into the leather.
+- **Struck Highlight** (`box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4)`): sheen edge on gold-filled active segments, such as the active language toggle.
+- **Lifted Overlay** (`box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3)`): floating menus and popovers.
 
-**The Material Over Shadow Rule.** Oberflächen erhalten ihre Tiefe aus Textur und Rahmen. Schlagschatten sind dem Header und schwebenden Ebenen vorbehalten. Glühen steht für Kostbarkeit und wird nicht als Hover-Trick auf beliebigen Elementen eingesetzt.
+**The Material Over Shadow Rule.** Surfaces get their depth from texture and border. Drop shadows are reserved for the header and floating layers. Glow stands for preciousness and is not used as a hover trick on arbitrary elements.
 
-**The Frame Adorns, Content Doesn't Rule.** Ornament (Prägung, Goldfolie, Eckverzierungen, Siegelmuster) gehört in Header, Wortmarke, Seitenhintergrund und Panel-Rahmen. Listen, Formulare, Kartengrids und Zahlen bleiben frei davon.
+**The Frame Adorns, Content Doesn't Rule.** Ornament (embossing, gold foil, corner decorations, seal pattern) belongs in header, wordmark, page background and panel frames. Lists, forms, card grids and numbers stay free of it.
 
 ## Shapes
 
-Leicht gerundete Ecken (6px, `--radius`) für fast alles: Panels, Dialoge, Buttons, Inputs. Kartenbilder sind mit 8px etwas runder und folgen damit den gedruckten Karten. Pills (999px) sind Filter-Chips, Mengen- und Sprach-Badges vorbehalten. Kreise (50%) gibt es nur für Status-Punkte und Avatare. Rahmen sind 1px stark. Ein Rahmen in zwei Stufen (dekorativ gedämpft gegen interaktiv kräftig) trägt einen großen Teil der Hierarchie.
+Slightly rounded corners (6px, `--radius`) for almost everything: panels, dialogs, buttons, inputs. Card images are somewhat rounder at 8px and thereby follow the printed cards. Pills (999px) are reserved for filter chips, quantity and language badges. Circles (50%) exist only for status dots and avatars. Borders are 1px thick. A border in two levels (decorative muted vs. interactive strong) carries a large part of the hierarchy.
 
-Wiederkehrende Formen sind das Rauten-Siegel (Raute mit vier Strahlen) im Seitenhintergrund und die gespiegelten Eckverzierungen der Header-Plakette.
+Recurring shapes are the diamond seal (a diamond with four rays) in the page background and the mirrored corner decorations of the header plaque.
 
 ## Components
 
 ### Buttons
-Metallbeschläge auf Leder, als globale Klassen in `src/styles/_buttons.scss`. Komponenten ergänzen nur Layout.
-- **`.btn--primary`:** Gilt Gold gefüllt, Text in `--color-on-accent`, Glanzkante oben und dunkle Unterkante. Die eine Hauptaktion einer Ansicht oder eines Dialogs.
-- **`.btn--secondary`:** Gold-Umriss. Weitere Aktionen neben einer Hauptaktion, externe Links (Cardmarket).
-- **`.btn--ghost`:** Textgewicht (Abbrechen, Zurück, Bearbeiten). Mit `.btn--flush` bündig zur Inhaltskante, Zurück-Aktionen tragen ein Chevron.
-- **`.btn--danger`:** Ember-Umriss, füllt sich bei Hover. Für destruktive Bestätigungen.
-- **`.btn--round`:** runde Münze, nur Icon (Hinzufügen, Scannen) – braucht ein `aria-label`.
-- **`.btn--sm` / `.btn--block`, `.icon-btn`:** kompakt (auf Touch trotzdem 44px), volle Breite, quadratischer Icon-Button.
-- **Druck:** Jeder Button sinkt beim Drücken ein (`translateY(1px) scale(.98)`, 100ms rein / 160ms raus), die Glanzkante wird zum inneren Schatten. Hover nur bei `(hover: hover) and (pointer: fine)`.
-- **Disabled:** 55 % Deckkraft, Cursor `not-allowed`.
-- **Segmented Toggle** (Sprache, Sortierung): Segmente in einem gemeinsamen kräftigen Rahmen. Das aktive Segment ist gold gefüllt mit Glanzkante.
+Metal fittings on leather, as global classes in `src/styles/_buttons.scss`. Components only add layout.
+- **`.btn--primary`:** Gilt Gold filled, text in `--color-on-accent`, sheen edge on top and dark lower edge. The one main action of a view or dialog.
+- **`.btn--secondary`:** gold outline. Further actions next to a main action, external links (Cardmarket).
+- **`.btn--ghost`:** text weight (Cancel, Back, Edit). With `.btn--flush` flush to the content edge, back actions carry a chevron.
+- **`.btn--danger`:** ember outline, fills on hover. For destructive confirmations.
+- **`.btn--round`:** round coin, icon only (Add, Scan) – needs an `aria-label`.
+- **`.btn--sm` / `.btn--block`, `.icon-btn`:** compact (still 44px on touch), full width, square icon button.
+- **Press:** every button sinks in when pressed (`translateY(1px) scale(.98)`, 100ms in / 160ms out), the sheen edge becomes an inner shadow. Hover only for `(hover: hover) and (pointer: fine)`.
+- **Disabled:** 55 % opacity, cursor `not-allowed`.
+- **Segmented Toggle** (language, sorting): segments in a shared strong frame. The active segment is gold filled with a sheen edge.
 
 ### Chips (Filter)
-- **Style:** Pill, transparent, kräftiger Rahmen, 0.8rem, gedämpfter Text.
-- **State:** Jeder Chip trägt seine eigene `--filter-color`. Aktiv wird der Chip in dieser Farbe gefüllt, der Text dunkel und 600 fett. Der Überschuss-Filter nutzt Danger.
-- **Sammlung:** Die Farb-Chips stehen in einer einzigen, seitlich wischbaren Zeile, die bis an den Panelrand läuft (ein angeschnittener Chip zeigt, dass es weitergeht). Darunter liegt die Mana-Kurve als schmale Aufklappzeile; der Zustand wird gemerkt.
-- **Nach oben:** Lange Seiten (Sammlung, Hilfe) nutzen `<app-back-to-top>`, eine runde Sekundär-Schaltfläche unten rechts über dem Buchrücken, sichtbar ab anderthalb Bildschirmhöhen.
+- **Style:** pill, transparent, strong border, 0.8rem, muted text.
+- **State:** every chip carries its own `--filter-color`. When active, the chip is filled in that color, the text dark and 600 bold. The surplus filter uses danger.
+- **Collection:** the color chips sit in a single, sideways swipeable row that runs to the panel edge (a clipped chip shows that there is more). Below it lies the mana curve as a slim collapsible row; the state is remembered.
+- **Back to top:** long pages (collection, help) use `<app-back-to-top>`, a round secondary button at the bottom right above the book spine, visible from one and a half screen heights.
 
 ### Cards / Containers
 - **Corner Style:** 6px
-- **Background:** Leather Surface mit Spieltextur
-- **Shadow Strategy:** Gilt Glow nur auf Premium-Panels, sonst keiner (siehe Elevation & Depth)
-- **Border:** 1px dekorativ (Dried-Blood). Verlinkte Panels wechseln bei Hover auf Gold.
-- **Internal Padding:** `md` für Kategorie-Kacheln, `lg` für Übersichts-Panels und Dialoge
+- **Background:** Leather Surface with game texture
+- **Shadow Strategy:** Gilt Glow only on premium panels, otherwise none (see Elevation & Depth)
+- **Border:** 1px decorative (Dried-Blood). Linked panels switch to gold on hover.
+- **Internal Padding:** `md` for category tiles, `lg` for overview panels and dialogs
 
 ### Inputs / Fields
-Globale Grundlage in `src/styles/_forms.scss`, gilt für jedes `input`, `select` und `textarea`.
-- **Style:** eingelassener Schlitz (Carved Slot): Grund in Ink Night, 1px kräftiger Rahmen, 6px, mindestens 44px hoch, Schrift geerbt in 1rem (unter 16px zoomt iOS beim Fokus).
-- **Select:** eigener Chevron aus zwei Verläufen in `--color-text-muted`, folgt jedem Theme. `color-scheme: dark` für die nativen Auswahllisten.
-- **Checkbox:** geprägte Metallplatte – leer eingelassen, gesetzt gold gefüllt mit Häkchen und Glanzkante. `.checkbox-label` macht die ganze Zeile zur Trefferfläche.
-- **Focus:** globaler Fokusring 2px Gilt Gold mit 2px Abstand (`:focus-visible`).
-- **Error:** Meldung in Ember Danger, bei Netzfehlern mit „Erneut versuchen“.
+Global foundation in `src/styles/_forms.scss`, applies to every `input`, `select` and `textarea`.
+- **Style:** recessed slot (Carved Slot): ground in Ink Night, 1px strong border, 6px, at least 44px tall, font inherited at 1rem (below 16px iOS zooms on focus).
+- **Select:** own chevron made of two gradients in `--color-text-muted`, follows every theme. `color-scheme: dark` for the native selection lists.
+- **Checkbox:** embossed metal plate – empty recessed, checked gold filled with a checkmark and sheen edge. `.checkbox-label` makes the whole row the hit area.
+- **Focus:** global focus ring 2px Gilt Gold with 2px offset (`:focus-visible`).
+- **Error:** message in Ember Danger, with "Try again" for network errors.
 
 ### Dialogs (`<app-dialog>`)
-Eine gemeinsame Hülle für alle Dialoge: Scroll-Sperre, `role="dialog"`/`aria-modal`, Escape und Klick auf den Hintergrund schließen (nur der oberste Dialog), Fokus beim Öffnen, Fokusfalle, Fokus-Rückgabe, übersetztes Schließen-Label, klebende Kopfzeile. Steigt beim Öffnen kurz auf. Auf dem Handy dockt er als Bottom Sheet unten an, gleitet hoch und lässt sich am Griff nach unten wegwischen. `bare` lässt die Kopfzeile weg, für Dialoge mit eigenem Hero.
+One shared shell for all dialogs: scroll lock, `role="dialog"`/`aria-modal`, Escape and a click on the backdrop close (only the topmost dialog), focus on open, focus trap, focus return, translated close label, sticky header. Rises briefly on open. On the phone it docks as a bottom sheet at the bottom, slides up and can be swiped away downward by the handle. `bare` omits the header, for dialogs with their own hero.
 
 ### Toast
-Kleine Lederplakette mit statusfarbener Oberkante, steigt unten auf (über dem Buchrücken). Optional mit einer Aktion („Rückgängig“), der Countdown pausiert im Hintergrund-Tab, die Nachricht wird über eine Live-Region vorgelesen.
+A small leather plaque with a status-colored top edge, rises at the bottom (above the book spine). Optionally with an action ("Undo"), the countdown pauses in a background tab, the message is read out via a live region.
 
 ### Navigation
-- **Desktop (> 1024px):** zentrierte Textlinks in der Header-Plakette, 0.9rem, Mindestbreite 80px. Bei Hover wächst eine goldene 2px-Unterstreichung (`scaleX`) von der Mitte auf 60 %. Die aktive Route bekommt die volle Unterstreichung mit Glühen.
-- **Handy und Tablet (≤ 1024px) – Buchrücken (Signature):** feste Leiste unten aus geprägtem Leder mit nach oben gespiegeltem Goldschnitt. Vier gravierte Glyphen mit Label (je mindestens 56px hoch), alle mit der Raute des Siegels. Der aktive Tab bekommt eine Goldeinlage an der Oberkante.
+- **Desktop (> 1024px):** centered text links in the header plaque, 0.9rem, minimum width 80px. On hover a golden 2px underline (`scaleX`) grows from the center to 60 %. The active route gets the full underline with glow.
+- **Phone and tablet (≤ 1024px) – book spine (Signature):** fixed bar at the bottom made of embossed leather with a gilt edge mirrored upward. Four engraved glyphs with label (each at least 56px tall), all with the diamond of the seal. The active tab gets a gold inlay at the top edge.
 
 ### Card Tile (Signature)
-Das Kartenbild ist das Juwel. Bild im Format 5:7 mit 8px Ecken, darunter der Name in Cinzel. Badges sitzen in den Ecken des Bildes: Menge oben rechts und Sprache unten rechts (beide als dunkle Pill), Status oben links als Punkt (vorhanden, teilweise, fehlt). Fehlende Karten werden graustufig mit halber Deckkraft gezeigt, teilweise vorhandene mit 80 %. Beim Laden schimmert ein Platzhalter (Skeleton Shimmer zwischen Surface und Surface-Alt).
+The card image is the jewel. Image in 5:7 format with 8px corners, below it the name in Cinzel. Badges sit in the corners of the image: quantity top right and language bottom right (both as a dark pill), status top left as a dot (owned, partial, missing). Missing cards are shown grayscale at half opacity, partially owned ones at 80 %. While loading, a placeholder shimmers (skeleton shimmer between surface and surface-alt).
 
 ### Header Plaque (Signature)
-Eine geprägte Lederplakette: Lichtschein von oben, feine diagonale Prägelinien, Verlauf aus den Header-Tokens des Spiels, goldene Eckverzierungen, Goldfolien-Wortmarke und ein doppelter Goldschnitt als Abschluss. Das ist die opulenteste Fläche der App, und so soll es bleiben.
+An embossed leather plaque: light from above, fine diagonal embossing lines, gradient from the game's header tokens, golden corner decorations, gold-foil wordmark and a double gilt edge as the finish. This is the most opulent surface of the app, and it should stay that way.
 
 ### Motion
-Schwer, bedächtig und leise: Dinge drücken sich ein, setzen sich und blättern um. Nichts federt, nichts pulsiert zur Deko. Tokens: `--ease-out`, `--ease-in-out`, `--ease-sheet`, `--dur-press` (100ms), `--dur-release` (160ms), `--dur-state` (150ms).
-- **Fokusmoment:** Der Spielwechsel ist ein „Kapitel umblättern“, eine View Transition mit 320ms Überblendung.
-- **Ankunft:** `.reveal-grid` lässt Raster einmal aufsteigen (240ms, 30ms Versatz, ab dem 6. Element gedeckelt). Filtern, Suchen und Nachladen spielen das nie erneut ab.
-- **Ebenen:** Dialoge 220ms, Sheets 300ms auf der Sheet-Kurve, Popover 160ms aus ihrem Auslöser, Toast 260ms. Ausblenden passiert sofort.
-- **Daten:** Bearbeiten aktualisiert still, ohne Neuladen der Seite. Laufende Suchen lassen die alten Treffer gedimmt stehen.
-- **Nur `transform`/`opacity`** (Fortschrittsbalken und Unterstreichungen über `scaleX`). Hover nur mit Maus.
-- **Reduzierte Bewegung:** keine Bewegung im Raum, aber Opacity-Fades, Farbwechsel, ein pulsierender Spinner und ein atmender Skeleton bleiben. Funktionale Anzeigen (Countdown) bleiben ebenfalls.
+Heavy, deliberate and quiet: things press in, settle and turn over like pages. Nothing springs, nothing pulses as decoration. Tokens: `--ease-out`, `--ease-in-out`, `--ease-sheet`, `--dur-press` (100ms), `--dur-release` (160ms), `--dur-state` (150ms).
+- **Focus moment:** the game switch is a "turning the chapter", a view transition with a 320ms cross-fade.
+- **Arrival:** `.reveal-grid` lets grids rise once (240ms, 30ms offset, capped from the 6th element). Filtering, searching and loading more never replay it.
+- **Layers:** dialogs 220ms, sheets 300ms on the sheet curve, popovers 160ms from their trigger, toast 260ms. Fading out happens immediately.
+- **Data:** editing updates silently, without reloading the page. Running searches leave the old hits standing dimmed.
+- **Only `transform`/`opacity`** (progress bars and underlines via `scaleX`). Hover only with a mouse.
+- **Reduced motion:** no movement in space, but opacity fades, color changes, a pulsing spinner and a breathing skeleton remain. Functional displays (countdown) also remain.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** Farben ausschließlich über die `--color-*`-Tokens beziehen, damit jedes Spiel-Theme automatisch greift.
-- **Do** interaktive Rahmen mit `--color-border-strong` und dekorative mit `--color-border` zeichnen. Die zwei Stufen nicht vermischen.
-- **Do** Oberflächen mit `background: var(--color-surface)` setzen, damit die Materialtextur mitkommt. `--color-surface-solid` nur dort verwenden, wo eine einfache Farbe nötig ist (Verlaufsstopps).
-- **Do** Kartenbilder im Format 5:7 mit 8px Ecken zeigen und Ladezustände mit `.skeleton-shimmer` überbrücken.
-- **Do** Texte, deren Länge zwischen DE und EN wechselt, mit Mindestmaßen stabilisieren.
-- **Do** neue Animationen hinter `prefers-reduced-motion: no-preference` stellen und unter 300ms halten. Einzige Ausnahme ist der einmalige Seitenaufbau.
+- **Do** take colors exclusively from the `--color-*` tokens so that every game theme applies automatically.
+- **Do** draw interactive frames with `--color-border-strong` and decorative ones with `--color-border`. Do not mix the two levels.
+- **Do** set surfaces with `background: var(--color-surface)` so the material texture comes along. Use `--color-surface-solid` only where a plain color is needed (gradient stops).
+- **Do** show card images in 5:7 format with 8px corners and bridge loading states with `.skeleton-shimmer`.
+- **Do** stabilize texts whose length changes between DE and EN with minimum dimensions.
+- **Do** put new animations behind `prefers-reduced-motion: no-preference` and keep them under 300ms. The only exception is the one-time page build-up.
 
 ### Don't:
-- **Don't** offizielle Marken-Optik nachbauen: keine Kartenrahmen, Logos, Mana- oder Energie-Symbole im Stil der Rechteinhaber als Dekoration und keine exakten Markenfarben von Wizards, Konami oder The Pokémon Company. Bewusste Ausnahme: der Kartenrücken im Playtest-Board (`PlaytestCard`) zeigt das echte MTG-Kartenrücken-Bild (`public/playtest/mtg-card-back.jpg`) statt eines eigenen Motivs - fürs Spielgefühl, explizit vom Nutzer entschieden trotz des damit verbundenen Markenrechts-Risikos (privates, nicht-kommerzielles Projekt).
-- **Don't** Ornament (Goldfolie, Eckverzierungen, Glühen) in Listen, Formulare oder Kartengrids tragen.
-- **Don't** Farbwerte in Komponenten hart codieren. Einzige Ausnahme ist das reine Schwarz hinter dem Kamerabild im Scanner.
-- **Don't** Emoji oder Unicode-Glyphen als Icons verwenden, auch nicht in Übersetzungen. Icons kommen als monoline Gravur aus dem Sprite in `app.html`.
-- **Don't** eigene Buttons, Felder oder Dialoghüllen pro Komponente bauen. Es gibt `.btn`, die Formular-Grundlage und `<app-dialog>`.
-- **Don't** farbige Seitenstreifen (`border-left` > 1px) an Zeilen oder Karten setzen. Status trägt ein Siegel aus Form und Farbe.
-- **Don't** ein helles Theme oder reines Grau/Weiß einführen. Neutrals sind immer warm (oder im Ton des jeweiligen Spiels) getönt.
-- **Don't** Cinzel für Fließtext, Labels oder Zahlen verwenden.
-- **Don't** den Akzent als große Füllfläche einsetzen. Seine Seltenheit ist seine Wirkung.
+- **Don't** rebuild official brand looks: no card frames, logos, mana or energy symbols in the rights holders' style as decoration and no exact brand colors of Wizards, Konami or The Pokémon Company. Deliberate exception: the card back in the playtest board (`PlaytestCard`) shows the real MTG card-back image (`public/playtest/mtg-card-back.jpg`) instead of a motif of its own - for the feel of play, explicitly decided by the user despite the trademark risk that comes with it (private, non-commercial project).
+- **Don't** carry ornament (gold foil, corner decorations, glow) into lists, forms or card grids.
+- **Don't** hard-code color values in components. The only exception is the pure black behind the camera image in the scanner.
+- **Don't** use emoji or Unicode glyphs as icons, not even in translations. Icons come as a monoline engraving from the sprite in `app.html`.
+- **Don't** build your own buttons, fields or dialog shells per component. There are `.btn`, the form foundation and `<app-dialog>`.
+- **Don't** put colored side stripes (`border-left` > 1px) on rows or cards. Status carries a seal of shape and color.
+- **Don't** introduce a light theme or pure gray/white. Neutrals are always warm-tinted (or in the tone of the respective game).
+- **Don't** use Cinzel for body text, labels or numbers.
+- **Don't** use the accent as a large fill area. Its rarity is its effect.
