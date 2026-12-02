@@ -3,6 +3,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { GameService } from './game.service';
 import { MtgApiService } from './mtg-api.service';
+import { BackupSyncService } from './backup-sync.service';
 import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
 
@@ -38,6 +39,7 @@ interface LegacyRow {
 @Injectable({ providedIn: 'root' })
 export class OracleIdBackfillService {
   private readonly supabase = inject(SupabaseService);
+  private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
   private readonly mtgApi = inject(MtgApiService);
   private readonly toast = inject(ToastService);
@@ -124,7 +126,10 @@ export class OracleIdBackfillService {
             .from('collection_cards')
             .update({ oracle_id: oracleId })
             .eq('id', row.id);
-          if (!updateError) this.backfilledAny = true;
+          if (!updateError) {
+            this.backfilledAny = true;
+            this.backup.syncIds('collection_cards', [row.id]);
+          }
         } catch (e) {
           // A single row failing shouldn't stop the rest of the batch -
           // just log and move on; it stays null and gets retried on the

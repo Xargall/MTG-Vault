@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { Card } from '../../core/models/card.model';
 import { GameService } from '../../core/services/game.service';
+import { BackupSyncService } from '../../core/services/backup-sync.service';
 import { SupabaseService } from '../../core/services/supabase.service';
 
 export interface WishlistRow {
@@ -31,6 +32,7 @@ export interface UpsertWishlistInput {
 @Injectable({ providedIn: 'root' })
 export class WishlistService {
   private readonly supabase = inject(SupabaseService);
+  private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
 
   async getWishlist(): Promise<WishlistEntry[]> {
@@ -116,6 +118,8 @@ export class WishlistService {
       { onConflict: 'user_id,game_id,card_id' },
     );
     if (error) throw error;
+    // Der Upsert liefert keine Row-ID zurück -> per natürlichem Schlüssel abgleichen.
+    this.backup.syncScope('wishlist', { game_id: gameId, card_id: cardId });
   }
 
   async upsertMany(inputs: UpsertWishlistInput[]): Promise<void> {
@@ -125,5 +129,6 @@ export class WishlistService {
   async removeEntry(id: string): Promise<void> {
     const { error } = await this.supabase.client.from('wishlist').delete().eq('id', id);
     if (error) throw error;
+    this.backup.syncIds('wishlist', [id]);
   }
 }

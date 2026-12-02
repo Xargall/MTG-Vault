@@ -3,6 +3,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { GameService } from './game.service';
 import { MtgBulkDataService } from './mtg-bulk-data.service';
+import { BackupSyncService } from './backup-sync.service';
 import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
 
@@ -39,6 +40,7 @@ interface LegacyRow {
 @Injectable({ providedIn: 'root' })
 export class CardCategoryBackfillService {
   private readonly supabase = inject(SupabaseService);
+  private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
   private readonly mtgBulkData = inject(MtgBulkDataService);
   private readonly toast = inject(ToastService);
@@ -115,7 +117,10 @@ export class CardCategoryBackfillService {
             .from('collection_cards')
             .update({ card_category: 'token' })
             .eq('id', row.id);
-          if (!updateError) this.backfilledAny = true;
+          if (!updateError) {
+            this.backfilledAny = true;
+            this.backup.syncIds('collection_cards', [row.id]);
+          }
         } catch (e) {
           console.error('Card-Category-Backfill fehlgeschlagen für Zeile', row.id, e);
         }

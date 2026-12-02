@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Card } from '../../core/models/card.model';
 import { PreconDetail } from '../../core/models/precon.model';
 import { GameService } from '../../core/services/game.service';
+import { BackupSyncService } from '../../core/services/backup-sync.service';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { AddCardInput, CollectionService } from '../collection/collection.service';
 import { buildAssignedElsewhereMaps, getOwnedQuantity } from './deck-stats';
@@ -62,6 +63,7 @@ const DECK_CARDS_PAGE_SIZE = 1000;
 @Injectable({ providedIn: 'root' })
 export class DeckService {
   private readonly supabase = inject(SupabaseService);
+  private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
   private readonly collectionService = inject(CollectionService);
 
@@ -153,6 +155,7 @@ export class DeckService {
       .single<{ id: string }>();
 
     if (deckError) throw deckError;
+    this.backup.syncIds('decks', [deck.id]);
 
     const { error: cardsError } = await this.supabase.client.from('deck_cards').insert(
       detail.cards.map((card) => ({
@@ -162,6 +165,7 @@ export class DeckService {
       })),
     );
     if (cardsError) throw cardsError;
+    this.backup.syncScope('deck_cards', { deck_id: deck.id });
 
     // A precon is a sealed physical product, unlike importDeck/
     // addArchetypeDeck's "a decklist to build from what I already own" -
@@ -211,6 +215,7 @@ export class DeckService {
       .single<{ id: string }>();
 
     if (deckError) throw deckError;
+    this.backup.syncIds('decks', [deck.id]);
 
     const { error: cardsError } = await this.supabase.client.from('deck_cards').insert(
       cards.map((card) => ({
@@ -220,6 +225,7 @@ export class DeckService {
       })),
     );
     if (cardsError) throw cardsError;
+    this.backup.syncScope('deck_cards', { deck_id: deck.id });
 
     if (allCardsOwned) {
       await this.grantAllCards(cards);
@@ -258,6 +264,7 @@ export class DeckService {
       .single<{ id: string }>();
 
     if (deckError) throw deckError;
+    this.backup.syncIds('decks', [deck.id]);
 
     const { error: cardsError } = await this.supabase.client.from('deck_cards').insert(
       cards.map((card) => ({
@@ -267,6 +274,7 @@ export class DeckService {
       })),
     );
     if (cardsError) throw cardsError;
+    this.backup.syncScope('deck_cards', { deck_id: deck.id });
 
     if (allCardsOwned) {
       await this.grantAllCards(cards);
@@ -421,6 +429,7 @@ export class DeckService {
 
     const { error } = await this.supabase.client.from('decks').delete().eq('id', deckId);
     if (error) throw error;
+    this.backup.syncIds('decks', [deckId]); // Django löscht die deck_cards per Cascade mit
   }
 
   /** Manually frees a card from another deck's commitment (see deck-stats.ts's "assigned elsewhere" - the deck-detail dialog's "Freigeben" button) - the freed deck itself keeps the card in its list (still shows on its card grid), just no longer counts against its own completeness/availability elsewhere. `cardIds` covers every printing of the card that deck happens to list (see getAssignedElsewhereDecks), not just one. */
@@ -431,5 +440,6 @@ export class DeckService {
       .eq('deck_id', deckId)
       .in('card_id', cardIds);
     if (error) throw error;
+    this.backup.syncScope('deck_cards', { deck_id: deckId });
   }
 }

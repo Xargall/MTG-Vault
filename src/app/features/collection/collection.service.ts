@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { DEFAULT_CARD_LANGUAGE } from '../../core/constants/card-languages';
 import { Card } from '../../core/models/card.model';
 import { GameService } from '../../core/services/game.service';
+import { BackupSyncService } from '../../core/services/backup-sync.service';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { YugiohApiService } from '../../core/services/yugioh-api.service';
 
@@ -87,6 +88,7 @@ const COLLECTION_PAGE_SIZE = 1000;
 @Injectable({ providedIn: 'root' })
 export class CollectionService {
   private readonly supabase = inject(SupabaseService);
+  private readonly backup = inject(BackupSyncService);
   private readonly gameService = inject(GameService);
   // Injected directly (not through GameService.cardApi()'s generic
   // CardApiService interface) since resolving a row's own set_code is a
@@ -330,6 +332,7 @@ export class CollectionService {
         .update(updatePayload)
         .eq('id', existing.id);
       if (error) throw error;
+      this.backup.syncIds('collection_cards', [existing.id]);
       return { rowId: existing.id, merged: true, previousQuantity: existing.quantity };
     }
 
@@ -352,6 +355,7 @@ export class CollectionService {
       .select('id')
       .single<{ id: string }>();
     if (error) throw error;
+    this.backup.syncIds('collection_cards', [data.id]);
     return { rowId: data.id, merged: false };
   }
 
@@ -368,12 +372,14 @@ export class CollectionService {
   async deleteEntry(rowId: string): Promise<void> {
     const { error } = await this.supabase.client.from('collection_cards').delete().eq('id', rowId);
     if (error) throw error;
+    this.backup.syncIds('collection_cards', [rowId]);
   }
 
   /** Manual correction of one collection row's own quantity/foil/language (see CardDetailDialog's edit form) - unlike addCards/reduceQuantities, sets these fields directly rather than incrementing/decrementing them. */
   async updateEntry(rowId: string, changes: { quantity?: number; foil?: boolean; language?: string }): Promise<void> {
     const { error } = await this.supabase.client.from('collection_cards').update(changes).eq('id', rowId);
     if (error) throw error;
+    this.backup.syncIds('collection_cards', [rowId]);
   }
 
   async removeCard(cardId: string): Promise<void> {
@@ -387,6 +393,7 @@ export class CollectionService {
       .eq('game_id', gameId)
       .eq('card_id', cardId);
     if (error) throw error;
+    this.backup.syncScope('collection_cards', { game_id: gameId, card_id: cardId });
   }
 
   /**
@@ -444,20 +451,25 @@ export class CollectionService {
       }
     }
 
-    if (toDelete.length > 0) {
-      const { error: deleteError } = await this.supabase.client.from('collection_cards').delete().in('id', toDelete);
-      if (deleteError) throw deleteError;
+    // finally: auch ein halb durchgelaufener Batch soll im Backup landen (der Abgleich liest, was wirklich in Supabase steht).
+    try {
+      if (toDelete.length > 0) {
+        const { error: deleteError } = await this.supabase.client.from('collection_cards').delete().in('id', toDelete);
+        if (deleteError) throw deleteError;
+      }
+      // Each targets a distinct row id, so there's nothing to serialize for -
+      // running them concurrently instead of one at a time is what actually
+      // delivers the "batch the writes" win this rewrite is for; a plain
+      // sequential loop here would still cost one round trip per partially-
+      // drained row, same as before.
+      await Promise.all(
+        toUpdate.map(async ({ id, quantity }) => {
+          const { error: updateError } = await this.supabase.client.from('collection_cards').update({ quantity }).eq('id', id);
+          if (updateError) throw updateError;
+        }),
+      );
+    } finally {
+      this.backup.syncIds('collection_cards', [...toDelete, ...toUpdate.map(({ id }) => id)]);
     }
-    // Each targets a distinct row id, so there's nothing to serialize for -
-    // running them concurrently instead of one at a time is what actually
-    // delivers the "batch the writes" win this rewrite is for; a plain
-    // sequential loop here would still cost one round trip per partially-
-    // drained row, same as before.
-    await Promise.all(
-      toUpdate.map(async ({ id, quantity }) => {
-        const { error: updateError } = await this.supabase.client.from('collection_cards').update({ quantity }).eq('id', id);
-        if (updateError) throw updateError;
-      }),
-    );
   }
 }
